@@ -11,7 +11,9 @@ publish:
   pinned: true
 sections:
   cover:
-    file_id: "1rxn4Kl6fe-SUFqfYieb5FrxkVwHLLVPbwOXtWRGc740"
+    # Christmas 2026 (Christmas_cover_generic). Normal cover:
+    # "1rxn4Kl6fe-SUFqfYieb5FrxkVwHLLVPbwOXtWRGc740"
+    file_id: "1M2jVT2dD16jgyBzhxA14Nbs-QN8kKq-pmtXQHGOYSgM"
   preface:
     file_ids:
       - "1ZxYst-xswtkO6ZSU7tiPKKDoYwvBRWo-ag2tyu6fO2w"
