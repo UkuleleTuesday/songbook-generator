@@ -47,18 +47,23 @@ def global_options(f):
     return functools.reduce(lambda x, opt: opt(x), options, f)
 
 
-def _resolve_file_id(gdrive_client: GoogleDriveClient, file_identifier: str) -> str:
+def _resolve_file_id(
+    gdrive_client: GoogleDriveClient,
+    file_identifier: str,
+    source_folders: list[str] | None = None,
+) -> str:
     """
     Resolve a file identifier to a Google Drive file ID.
-    If it's not a valid ID, search by name.
+    If it's not a valid ID, search by name in source_folders (default: the
+    song sheet folders).
     """
     # Simple check if it looks like a Google Drive file ID
     if len(file_identifier) > 20 and " " not in file_identifier:
         return file_identifier  # Assume it's an ID
 
     # Otherwise, search by name
-    settings = get_settings()
-    source_folders = settings.song_sheets.folder_ids
+    if not source_folders:
+        source_folders = get_settings().song_sheets.folder_ids
     found_files = gdrive_client.search_files_by_name(file_identifier, source_folders)
 
     if not found_files:

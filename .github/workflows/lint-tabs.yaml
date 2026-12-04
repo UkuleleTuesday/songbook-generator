@@ -1,0 +1,62 @@
+name: Lint Tabs
+
+# Run `songbook-tools lint` against real tabs in Drive, with the repo's GCP
+# credentials, so lint can be checked without running anything locally.
+#
+# - On pull requests that touch the linter: lints every song in the current
+#   edition, to show what a rule change does on live tabs.
+# - On demand (Actions tab → Lint Tabs → Run workflow): lints one tab by name
+#   or Drive id, or a whole edition.
+#
+# Read-only: lint fetches documents and posts nothing. Results are in the run's
+# summary. The job fails only when lint can't run (no Drive access, tab not
+# found or ambiguous, a crash); lint issues are the expected output. The logic
+# lives in .github/scripts/lint-tabs.sh.
+
+on:
+  pull_request:
+    paths:
+      - 'generator/tablint/**'
+      - 'generator/cli/lint.py'
+      - '.github/workflows/lint-tabs.yaml'
+      - '.github/scripts/lint-tabs.sh'
+  workflow_dispatch:
+    inputs:
+      tab:
+        description: 'Tab name (partial match) or Drive id. Leave empty to lint the whole edition.'
+        required: false
+        type: string
+      edition:
+        description: 'Edition to lint when no tab is given.'
+        required: false
+        type: string
+        default: current
+      folder:
+        description: 'Drive folder id to search for the tab by name (default: the song sheet folders).'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  lint-tabs:
+    name: Lint ${{ inputs.tab || format('edition {0}', inputs.edition || 'current') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup GCP and dependencies
+      uses: ./.github/actions/setup-gcp-deps
+      with:
+        gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
+        gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+
+    - name: Lint
+      env:
+        TAB: ${{ inputs.tab }}
+        EDITION: ${{ inputs.edition || 'current' }}
+        FOLDER: ${{ inputs.folder }}
+      run: bash .github/scripts/lint-tabs.sh

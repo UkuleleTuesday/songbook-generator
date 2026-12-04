@@ -339,6 +339,13 @@ class GoogleCloud(BaseModel):
             principal="songbook-generator@songbook-generator.iam.gserviceaccount.com",
             scopes=["https://www.googleapis.com/auth/drive.readonly"],
         ),
+        "tab-linter": GoogleCloudCredentials(
+            principal="songbook-generator@songbook-generator.iam.gserviceaccount.com",
+            scopes=[
+                "https://www.googleapis.com/auth/drive.readonly",
+                "https://www.googleapis.com/auth/documents.readonly",
+            ],
+        ),
         "api": GoogleCloudCredentials(
             principal="songbook-generator@songbook-generator.iam.gserviceaccount.com",
             scopes=["https://www.googleapis.com/auth/drive.readonly"],
