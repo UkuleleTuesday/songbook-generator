@@ -9,8 +9,9 @@ name: Lint Tabs
 #   or Drive id, or a whole edition.
 #
 # Read-only: lint fetches documents and posts nothing. Results are in the run's
-# summary. The job fails only when lint can't run or can't find or read a tab
-# (exit 2+); lint issues (exit 1) are the expected output.
+# summary. The job fails only when lint can't run (no Drive access, tab not
+# found or ambiguous, a crash); lint issues are the expected output. The logic
+# lives in .github/scripts/lint-tabs.sh.
 
 on:
   pull_request:
@@ -18,6 +19,7 @@ on:
       - 'generator/tablint/**'
       - 'generator/cli/lint.py'
       - '.github/workflows/lint-tabs.yaml'
+      - '.github/scripts/lint-tabs.sh'
   workflow_dispatch:
     inputs:
       tab:
@@ -57,46 +59,4 @@ jobs:
         TAB: ${{ inputs.tab }}
         EDITION: ${{ inputs.edition || 'current' }}
         FOLDER: ${{ inputs.folder }}
-      run: |
-        set -uo pipefail
-        if [ -n "$TAB" ]; then
-          read -ra words <<< "$TAB"
-          args=("${words[@]}")
-          [ -n "$FOLDER" ] && args+=(--folder "$FOLDER")
-          target="$TAB"
-        else
-          args=(--edition "$EDITION")
-          target="edition $EDITION"
-        fi
-
-        uv run songbook-tools lint "${args[@]}" > lint.txt
-        code=$?
-        cat lint.txt
-
-        {
-          echo "## Lint: ${target}"
-          echo
-          echo '```'
-          tail -n 1 lint.txt
-          echo '```'
-          echo
-          echo "### Issues per rule"
-          echo
-          echo '```'
-          grep -oE ' T0[0-9]{2} [a-z-]+' lint.txt | sort | uniq -c | sort -rn || echo "none"
-          echo '```'
-          echo
-          echo "<details><summary>Every issue</summary>"
-          echo
-          echo '```'
-          cat lint.txt
-          echo '```'
-          echo
-          echo "</details>"
-        } >> "$GITHUB_STEP_SUMMARY"
-
-        # 0 clean, 1 issues found: both are a successful lint run.
-        if [ "$code" -ge 2 ]; then
-          echo "::error::lint failed with exit code $code (tab not found, ambiguous or unreadable, or a crash)."
-          exit "$code"
-        fi
+      run: bash .github/scripts/lint-tabs.sh
