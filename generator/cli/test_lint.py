@@ -37,9 +37,7 @@ def _mock_services(mocker, document, found=None):
 def _messy_doc():
     doc = _template_like()
     # An unbolded chord and a "?" in the lyrics.
-    doc["body"]["content"].append(
-        {"paragraph": {"elements": [_run("(C)why not?\n")]}}
-    )
+    doc["body"]["content"].append({"paragraph": {"elements": [_run("(C)why not?\n")]}})
     return doc
 
 
