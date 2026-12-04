@@ -2,6 +2,7 @@ import json
 
 import pytest
 from click.testing import CliRunner
+from googleapiclient.errors import HttpError
 
 from ..cli import cli
 from ..tablint.test_rules import _run, _template_like
@@ -114,3 +115,98 @@ def test_json_output_is_parseable(runner, mocker):
     assert report["tab"]["url"].endswith(f"/d/{DOC_ID}/edit")
     assert report["count"] == len(report["findings"]) == 2
     assert set(report["statistics"]) == {"T001", "T004"}
+
+
+def test_needs_a_tab_or_an_edition(runner, mocker):
+    _mock_services(mocker, _template_like())
+
+    assert runner.invoke(cli, ["lint"]).exit_code == 2
+    assert runner.invoke(cli, ["lint", DOC_ID, "--edition", "current"]).exit_code == 2
+
+
+def _titled(document, name):
+    """Give a fixture document a title line matching its filename."""
+    first_run = document["body"]["content"][0]["paragraph"]["elements"][0]
+    first_run["textRun"]["content"] = f"{name}\n"
+    return document
+
+
+def _mock_edition(mocker, documents):
+    """An edition whose songs are the given {name: document}, plus a PDF."""
+    _, docs = _mock_services(mocker, None)
+    docs.documents.return_value.get.side_effect = lambda documentId, **kw: (
+        mocker.Mock(
+            execute=mocker.Mock(return_value=_titled(documents[documentId], documentId))
+        )
+    )
+    mocker.patch("generator.cli.lint._make_song_source")
+    collect = mocker.patch(
+        "generator.cli.lint.collect_and_sort_files",
+        return_value=[
+            *(
+                File(
+                    id=name, name=name, mimeType="application/vnd.google-apps.document"
+                )
+                for name in documents
+            ),
+            File(id="pdf", name="Scan - Artist", mimeType="application/pdf"),
+        ],
+    )
+    return collect
+
+
+def test_edition_lints_every_google_doc(runner, mocker):
+    collect = _mock_edition(
+        mocker, {"Clean - Artist": _template_like(), "Messy - Artist": _messy_doc()}
+    )
+
+    result = runner.invoke(cli, ["lint", "--edition", "current"])
+
+    assert result.exit_code == 1, result.output
+    assert collect.call_args.kwargs["client_filter"] is not None
+    assert "Messy - Artist" in result.output
+    assert "Clean - Artist" not in result.output
+    assert "Scan - Artist" not in result.output
+    assert "2 issue(s) found in 1 of 2 tab(s)." in result.output
+
+
+def test_edition_statistics_totals_per_rule_and_per_tab(runner, mocker):
+    _mock_edition(
+        mocker, {"Clean - Artist": _template_like(), "Messy - Artist": _messy_doc()}
+    )
+
+    result = runner.invoke(cli, ["lint", "--edition", "current", "--statistics"])
+
+    assert "1  T001 chord-style" in result.output
+    assert "2  Messy - Artist  T001×1, T004×1" in result.output
+    assert "0  Clean - Artist" in result.output
+
+
+def test_edition_json_is_a_list_of_reports(runner, mocker):
+    _mock_edition(mocker, {"Clean - Artist": _template_like()})
+
+    result = runner.invoke(cli, ["lint", "--edition", "current", "--format", "json"])
+
+    assert result.exit_code == 0, result.output
+    assert [r["tab"]["name"] for r in json.loads(result.stdout)] == ["Clean - Artist"]
+
+
+def test_unknown_edition_is_a_usage_error(runner, mocker):
+    _mock_edition(mocker, {})
+
+    result = runner.invoke(cli, ["lint", "--edition", "no-such-edition"])
+
+    assert result.exit_code == 2
+    assert "not found" in result.output
+
+
+def test_unreadable_doc_exits_2(runner, mocker):
+    _, docs = _mock_services(mocker, None)
+    docs.documents.return_value.get.return_value.execute.side_effect = HttpError(
+        mocker.Mock(status=403, reason="Forbidden"), b""
+    )
+
+    result = runner.invoke(cli, ["lint", DOC_ID])
+
+    assert result.exit_code == 2
+    assert "can't read" in result.output

@@ -228,7 +228,13 @@ uv run songbook-tools lint <DOC-ID>                       # by Drive id, any fol
 uv run songbook-tools lint help --folder <FOLDER-ID>      # by name, in another folder
 uv run songbook-tools lint <DOC-ID> --statistics          # count per rule
 uv run songbook-tools lint <DOC-ID> --format json         # for scripts
+uv run songbook-tools lint --edition current --statistics # every song in an edition
 ```
+
+No local setup needed: the **Lint Tabs** workflow runs the same command in CI.
+Start it from the Actions tab (Lint Tabs → Run workflow) with a tab name, a
+Drive id or an edition; results are in the run's summary. It also lints the
+current edition on every pull request that changes the linter.
 
 Exit codes: 0 clean, 1 issues found, 2 tab not found or ambiguous. Each rule has
 a stable code (T001–T009); the rules live in `generator/tablint/rules.py`.
