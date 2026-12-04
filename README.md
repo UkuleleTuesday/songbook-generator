@@ -209,11 +209,29 @@ Run `uv run songbook-tools --help` for more commands and options.
 
 The `songbook-tools` CLI provides commands for local development and utility tasks,
 organised into groups (`cache`, `songs`, `editions`, `tags`, `metadata`) and
-standalone commands (`generate`, `merge-pdfs`, `validate-pdf`, `print-settings`).
+standalone commands (`generate`, `lint`, `merge-pdfs`, `validate-pdf`, `print-settings`).
 
 Run `uv run songbook-tools --help` for a full list of commands and groups, and
 `uv run songbook-tools <command> --help` (or `uv run songbook-tools <group> <subcommand> --help`)
 for detailed options on any individual command.
+
+### Tab lint
+
+`lint` checks a tab against the mechanical rules of the tabbing guide (chord
+and instruction style, lyric punctuation, legend, title, fonts and sizes). It
+reads the Docs API document, so it sees bold, underline and font sizes, and runs
+without Gemini:
+
+```bash
+uv run songbook-tools lint all my loving                  # by name, in the song sheet folders
+uv run songbook-tools lint <DOC-ID>                       # by Drive id, any folder
+uv run songbook-tools lint help --folder <FOLDER-ID>      # by name, in another folder
+uv run songbook-tools lint <DOC-ID> --statistics          # count per rule
+uv run songbook-tools lint <DOC-ID> --format json         # for scripts
+```
+
+Exit codes: 0 clean, 1 issues found, 2 tab not found or ambiguous. Each rule has
+a stable code (T001–T009); the rules live in `generator/tablint/rules.py`.
 
 ### Song metadata snapshot (`tabdb.csv`)
 
