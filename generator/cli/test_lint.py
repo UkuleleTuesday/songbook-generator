@@ -5,7 +5,7 @@ from click.testing import CliRunner
 from googleapiclient.errors import HttpError
 
 from ..cli import cli
-from ..tablint.test_rules import _run, _template_like
+from ..tablint.testing import run as _run, template_like as _template_like
 from ..worker.models import File
 
 DOC_ID = "1Cy-Q2_UbpWLl_wok01gpHt2HtAQ4ICweciVg0690ltk"
@@ -210,3 +210,24 @@ def test_unreadable_doc_exits_2(runner, mocker):
 
     assert result.exit_code == 2
     assert "can't read" in result.output
+
+
+def test_select_and_ignore_rules(runner, mocker):
+    _mock_services(mocker, _messy_doc())
+
+    result = runner.invoke(
+        cli, ["lint", DOC_ID, "--select", "T001,T004", "--ignore", "lyric-punctuation"]
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "T001 chord-style" in result.output
+    assert "T004" not in result.output
+
+
+def test_unknown_rule_is_a_usage_error(runner, mocker):
+    _mock_services(mocker, _template_like())
+
+    result = runner.invoke(cli, ["lint", DOC_ID, "--ignore", "T999"])
+
+    assert result.exit_code == 2
+    assert "unknown rule(s): T999" in result.output

@@ -1,0 +1,88 @@
+"""Chord rules, against the guide's ✅/❌ examples."""
+
+import pytest
+
+from ..testing import tab
+from . import lint
+from .chords import chord_glued_to_word_end, chord_style, special_chord_notation
+
+
+def test_chord_style_correct():
+    assert chord_style(tab("**(C)**")) == []
+
+
+@pytest.mark.parametrize("line", ["\\[C\\]", "(C) bold missing"])
+def test_chord_style_incorrect(line):
+    assert chord_style(tab(line))
+
+
+@pytest.mark.parametrize("line", ["**(N.C.)**", "**(NC)**", "**(x)**"])
+def test_special_chord_notation_incorrect(line):
+    assert special_chord_notation(tab(line))
+
+
+def test_special_chord_notation_correct():
+    t = tab(
+        "*\\[quiet\\]* **(C↓) (N/C) (F↓) (G↓)**",
+        "*\\[riff\\]* **(C↓) (N/C) (F↓) (G↓)**",
+        "**(C) (C) (G) (X)(X)(X)(X)(F)**",
+    )
+    assert lint(t) == []
+
+
+def test_extended_chords_are_chords():
+    t = tab(
+        "**(Cmaj7)**a **(Dsus4)**b **(A7sus4)**c **(Gaug)**d **(C#m7b5)**e **(D/F#)**f **(Cadd9)**g"
+    )
+    assert lint(t) == []
+
+
+def test_backing_vocals_in_round_brackets_are_not_chords():
+    assert lint(tab("Jack sings this line *(ooh)*")) == []
+
+
+def test_chord_attached_to_syllable_start_is_correct():
+    assert chord_glued_to_word_end(tab("Happy **(G)**birthday to **(D7)**you")) == []
+
+
+def test_chord_mid_word_is_correct():
+    assert chord_glued_to_word_end(tab("they appe**(G)**ar in the **(F)** song")) == []
+
+
+def test_chords_mid_word_with_apostrophe_are_correct():
+    assert chord_glued_to_word_end(tab("s'as**(E7↓)**seoir don**(G)**'t")) == []
+
+
+def test_floating_chords_with_lyrics_are_correct():
+    t = tab(
+        "**(G)** Come on come **(Am)**on, if you **(C)**feel a little **(D)**lighter"
+    )
+    assert lint(t) == []
+
+
+def test_chord_glued_to_end_of_word_is_incorrect():
+    assert chord_glued_to_word_end(tab("in the**(F)** song"))
+
+
+def test_chord_glued_at_end_of_line_is_incorrect():
+    assert chord_glued_to_word_end(tab("in the song**(F)**"))
+
+
+def test_glued_chord_chain_judged_by_what_follows():
+    assert chord_glued_to_word_end(tab("in the**(F)(G)** song"))
+    assert chord_glued_to_word_end(tab("in the **(F)(G)**song")) == []
+
+
+def test_backing_vocal_inside_a_word_is_not_a_word_end():
+    # From a live tab: "to(Db)(aah)night" is still "tonight".
+    assert chord_glued_to_word_end(tab("a start to**(Db)***(aah)*night")) == []
+
+
+def test_strum_patterns_and_maj_spelling_are_chords():
+    t = tab("**(Dm↓↓C↓)** **(Ab↓↓↓↓)** la **(DMaj7)**la")
+    assert lint(t) == []
+
+
+def test_floating_instead_of_attached_is_not_lintable():
+    # ❌ in the guide, but only the recording says the change lands on "birth".
+    assert chord_glued_to_word_end(tab("Happy **(G)** birthday to **(D7)** you")) == []

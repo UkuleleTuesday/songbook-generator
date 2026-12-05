@@ -236,8 +236,17 @@ Start it from the Actions tab (Lint Tabs → Run workflow) with a tab name, a
 Drive id or an edition; results are in the run's summary. It also lints the
 current edition on every pull request that changes the linter.
 
-Exit codes: 0 clean, 1 issues found, 2 tab not found or ambiguous. Each rule has
-a stable code (T001–T009); the rules live in `generator/tablint/rules.py`.
+Exit codes: 0 clean, 1 issues found, 2 tab not found or ambiguous.
+
+Each rule has a stable code (`T001`…) and a name, and enforces one rule of the
+tabbing guide. Pick rules with `--select` / `--ignore` (codes or names,
+comma-separated). Rules live in `generator/tablint/rules/`, one module per
+guide section; each is a plain function registered with `@rule(code, name,
+guide_rule=...)`. To list them:
+
+```bash
+uv run python -c "from generator.tablint.rules import RULES; [print(r.code, r.name, '-', r.summary) for r in RULES]"
+```
 
 ### Song metadata snapshot (`tabdb.csv`)
 

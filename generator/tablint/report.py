@@ -2,19 +2,20 @@
 
 from collections import Counter
 
-from .rules import RULE_CODES, Finding
+from .model import Finding
 
 
 def rule_counts(findings: list[Finding]) -> Counter:
-    return Counter(f.rule for f in findings)
+    """Count per (code, rule name)."""
+    return Counter((f.code, f.rule) for f in findings)
 
 
 def text_lines(findings: list[Finding], statistics: bool = False) -> list[str]:
     """One line per issue, or with ``statistics`` one per rule (like ruff)."""
     if statistics:
         return [
-            f"  {count:>5}  {RULE_CODES[rule]} {rule}"
-            for rule, count in rule_counts(findings).most_common()
+            f"  {count:>5}  {code} {rule}"
+            for (code, rule), count in rule_counts(findings).most_common()
         ]
     lines = []
     for f in findings:
@@ -33,8 +34,8 @@ def json_report(file_id: str, name: str, findings: list[Finding]) -> dict:
         },
         "count": len(findings),
         "statistics": {
-            RULE_CODES[rule]: {"rule": rule, "count": count}
-            for rule, count in rule_counts(findings).most_common()
+            code: {"rule": rule, "count": count}
+            for (code, rule), count in rule_counts(findings).most_common()
         },
         "findings": [
             {

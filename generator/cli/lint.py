@@ -11,7 +11,8 @@ from ..common.config import get_settings
 from ..common.filters import parse_filters
 from ..common.gdrive import GoogleDriveClient
 from ..tablint.report import json_report, rule_counts, text_lines
-from ..tablint.rules import RULE_CODES, from_docs_json, lint
+from ..tablint.model import from_docs_json
+from ..tablint.rules import lint, select_rules
 from ..worker.gcp import get_credentials
 from ..worker.pdf import _make_song_source, collect_and_sort_files
 from .utils import _resolve_file_id
@@ -49,8 +50,21 @@ GDOC_MIME = "application/vnd.google-apps.document"
     is_flag=True,
     help="Show a count per rule instead of every issue (text format).",
 )
+@click.option(
+    "--select",
+    "select",
+    multiple=True,
+    help="Only run these rules, by code (T003) or name (instruction-style). "
+    "Repeatable, or comma-separated.",
+)
+@click.option(
+    "--ignore",
+    "ignore",
+    multiple=True,
+    help="Skip these rules, by code or name. Repeatable, or comma-separated.",
+)
 @click.pass_context
-def lint_tab(ctx, tab, edition, folders, output_format, statistics):
+def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, ignore):
     """Check tabs against the mechanical rules of the tabbing guide.
 
     TAB is a Drive file ID or (part of) the tab's name; quotes around a name
@@ -60,6 +74,11 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics):
     """
     if bool(tab) == bool(edition):
         raise click.UsageError("Pass either a TAB or --edition.")
+    select, ignore = _split(select), _split(ignore)
+    try:
+        select_rules(select, ignore)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
 
     settings = get_settings()
     credential_config = settings.google_cloud.credentials.get("tab-linter")
@@ -101,7 +120,9 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics):
             click.echo(f"Error: can't read {f.name} ({f.id}): {e.reason}", err=True)
             unreadable.append(f)
             continue
-        results.append((f, lint(from_docs_json(document, f.name))))
+        results.append(
+            (f, lint(from_docs_json(document, f.name), select=select, ignore=ignore))
+        )
     if not edition and unreadable:
         ctx.exit(EXIT_NOT_FOUND)
 
@@ -127,6 +148,11 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics):
         ctx.exit(1)
 
 
+def _split(values: tuple[str, ...]) -> set[str]:
+    """Flatten repeatable, comma-separated option values."""
+    return {v.strip() for value in values for v in value.split(",") if v.strip()}
+
+
 def _edition_files(settings, edition, drive, cache):
     edition_config = next((e for e in settings.editions if e.id == edition), None)
     if not edition_config:
@@ -148,8 +174,7 @@ def _echo_edition(results, statistics):
         click.echo("Issues per tab:")
         for f, findings in sorted(results, key=lambda r: -len(r[1])):
             counts = ", ".join(
-                f"{RULE_CODES[rule]}×{n}"
-                for rule, n in rule_counts(findings).most_common()
+                f"{code}×{n}" for (code, _), n in rule_counts(findings).most_common()
             )
             click.echo(f"  {len(findings):>5}  {f.name}  {counts}".rstrip())
     else:
