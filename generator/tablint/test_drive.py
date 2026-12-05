@@ -1,4 +1,5 @@
 import pytest
+from googleapiclient.errors import HttpError
 
 from ..common.config import Edition
 from ..worker.models import File
@@ -56,3 +57,41 @@ def test_all_is_every_song_sheet_unfiltered(c, mocker):
 
     assert tabs.edition_files(c, "all") == ("All tabs", [DOC])
     assert "client_filter" not in collect.call_args.kwargs
+
+
+def _quota_error(mocker, status=429):
+    return HttpError(mocker.Mock(status=status, reason="Too Many Requests"), b"")
+
+
+@pytest.fixture
+def no_sleep(mocker):
+    mocker.patch("generator.tablint.drive.get_settings")
+    return mocker.patch("generator.tablint.drive.time.sleep")
+
+
+def test_fetch_document_waits_out_quota_refusals(c, mocker, no_sleep):
+    execute = c.docs.documents.return_value.get.return_value.execute
+    execute.side_effect = [_quota_error(mocker), _quota_error(mocker), {"ok": 1}]
+
+    assert tabs.fetch_document(c, "doc") == {"ok": 1}
+    assert [call.args[0] for call in no_sleep.call_args_list] == [15, 30]
+
+
+def test_fetch_document_gives_up_after_its_waits(c, mocker, no_sleep):
+    c.docs.documents.return_value.get.return_value.execute.side_effect = (
+        _quota_error(mocker)
+    )
+
+    with pytest.raises(HttpError):
+        tabs.fetch_document(c, "doc", quota_waits=(1,))
+    assert no_sleep.call_count == 1
+
+
+def test_fetch_document_does_not_retry_other_errors(c, mocker, no_sleep):
+    c.docs.documents.return_value.get.return_value.execute.side_effect = (
+        _quota_error(mocker, status=403)
+    )
+
+    with pytest.raises(HttpError):
+        tabs.fetch_document(c, "doc")
+    no_sleep.assert_not_called()

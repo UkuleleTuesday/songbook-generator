@@ -3,9 +3,11 @@
 Shared by the ``songbook-tools lint`` command and the API's ``/lint`` routes.
 """
 
+import time
 from dataclasses import dataclass
 
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 
 from ..common.config import get_settings
 from ..common.filters import parse_filters
@@ -42,13 +44,24 @@ def clients(cache=None) -> Clients:
     return Clients(docs, drive, GoogleDriveClient(cache=cache, drive=drive))
 
 
-def fetch_document(c: Clients, file_id: str) -> dict:
+# Seconds to wait before each retry when the Docs API refuses a read for
+# quota (429). Its read quota is per minute per user, and every lint run reads
+# as the same service account, so overlapping runs can exhaust it; the client
+# library's own retries give up after a few seconds, well inside the minute.
+QUOTA_WAITS = (15, 30, 60)
+
+
+def fetch_document(c: Clients, file_id: str, quota_waits=QUOTA_WAITS) -> dict:
     """The Docs API document, with every tab's content. Raises HttpError."""
-    return (
-        c.docs.documents()
-        .get(documentId=file_id, includeTabsContent=True)
-        .execute(num_retries=get_settings().google_cloud.drive_client.api_retries)
-    )
+    request = c.docs.documents().get(documentId=file_id, includeTabsContent=True)
+    retries = get_settings().google_cloud.drive_client.api_retries
+    for wait in (*quota_waits, None):
+        try:
+            return request.execute(num_retries=retries)
+        except HttpError as e:
+            if wait is None or e.resp.status != 429:
+                raise
+            time.sleep(wait)
 
 
 def lint_file(c: Clients, f: File, select=(), ignore=()) -> list[Finding]:

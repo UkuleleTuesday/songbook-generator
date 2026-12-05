@@ -102,7 +102,8 @@ def handle_tab(file_id, headers):
         return _error("pass ?id=<Google Doc id>", 400, headers)
     c = _get_clients()
     # Started now, but only returned once the checks below pass.
-    document = _executor.submit(tabs.fetch_document, c, file_id)
+    # One short wait on a quota refusal: a web request can't sit out a minute.
+    document = _executor.submit(tabs.fetch_document, c, file_id, (5,))
     try:
         files = c.gdrive.get_files_metadata_by_ids([file_id])
     except HttpError:
