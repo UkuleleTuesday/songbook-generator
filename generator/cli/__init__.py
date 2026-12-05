@@ -15,7 +15,7 @@ from .changelog import (
 )
 from .editions import editions
 from .generate import generate
-from .lint import lint_tab
+from .lint import chord_spellings, lint_tab
 from .metadata import metadata
 from .misc import print_settings, render_cover_cli, validate_pdf_cli
 from .pptx import generate_pptx
@@ -47,6 +47,7 @@ cli.add_command(editions)
 cli.add_command(tags)
 cli.add_command(metadata)
 cli.add_command(lint_tab)
+cli.add_command(chord_spellings)
 cli.add_command(update_changelog)
 cli.add_command(backfill_changelog)
 cli.add_command(backfill_changelog_from_pdfs)

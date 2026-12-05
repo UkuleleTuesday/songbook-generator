@@ -11,6 +11,7 @@ from ..text import (
     is_chord,
     is_wordchar,
     quote,
+    repaired_chord,
     visible,
 )
 from .base import rule
@@ -81,3 +82,22 @@ def chord_glued_to_word_end(tab: Tab):
                     "chord glued to the end of a word: add a space before it",
                 )
             i = j + 1
+
+
+@rule("T018", "malformed-chord", guide_rule="Chord style")
+def malformed_chord(tab: Tab):
+    """A chord is spelled like one: ``(Am)``, not ``(am)``, ``(Hm)`` or ``( C )``.
+
+    Otherwise it isn't recognised as a chord, and no other chord rule sees it.
+    """
+    for line in tab.body_lines:
+        text, styles = line.text, line.style_at()
+        for m in PAREN_RE.finditer(text):
+            bold = visible(styles, text, m.start(1), m.end(1), "bold")
+            fixed = repaired_chord(m.group(1), bold)
+            if fixed:
+                yield (
+                    line.number,
+                    quote(text, m.start(), m.end()),
+                    f"({m.group(1)}) is not written as a chord: write ({fixed})",
+                )

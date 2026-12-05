@@ -6,6 +6,8 @@ import click
 from googleapiclient.errors import HttpError
 
 from ..tablint import drive as tabs
+from ..tablint.inventory import Inventory, markdown
+from ..tablint.model import from_docs_json
 from ..tablint.report import json_report, rule_counts, text_lines
 from ..tablint.rules import select_rules
 from .utils import _resolve_file_id
@@ -19,7 +21,8 @@ EXIT_NOT_FOUND = 2
 @click.option(
     "--edition",
     "-e",
-    help="Lint every song in this edition instead of a single TAB.",
+    help="Lint every song in this edition instead of a single TAB; 'all' for "
+    "every tab in the song sheet folders.",
 )
 @click.option(
     "--folder",
@@ -156,3 +159,38 @@ def _echo_edition(results, statistics):
     click.echo(
         f"{len(all_findings)} issue(s) found in {dirty} of {len(results)} tab(s)."
     )
+
+
+@click.command("chord-spellings")
+@click.option(
+    "--edition",
+    "-e",
+    default=tabs.ALL_TABS,
+    show_default=True,
+    help="Edition to survey; 'all' for every tab in the song sheet folders.",
+)
+def chord_spellings(edition):
+    """Count how chords are spelled across tabs, as a Markdown report.
+
+    Lines up the ways the same chord is written (Bb / B♭, Cmaj7 / CM7,
+    A# / Bb, ...) to decide chord-naming rules, and lists chord look-alikes
+    (near misses, other bold brackets).
+    """
+    try:
+        c = tabs.clients()
+    except RuntimeError as e:
+        click.echo(f"Error: {e}.", err=True)
+        raise click.Abort() from e
+    with contextlib.redirect_stdout(sys.stderr):
+        try:
+            title, files = tabs.edition_files(c, edition)
+        except LookupError as e:
+            raise click.BadParameter(str(e), param_hint="--edition") from e
+    inv = Inventory()
+    for i, f in enumerate(files, 1):
+        click.echo(f"[{i}/{len(files)}] {f.name}", err=True)
+        try:
+            inv.add(from_docs_json(tabs.fetch_document(c, f.id), f.name), f.name)
+        except HttpError as e:
+            click.echo(f"Warning: can't read {f.name} ({f.id}): {e.reason}", err=True)
+    click.echo(markdown(inv, title), nl=False)

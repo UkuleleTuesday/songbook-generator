@@ -2,8 +2,13 @@
 # Run `songbook-tools lint` in CI and write the result to the job summary.
 # Called by .github/workflows/lint-tabs.yaml, after GCP auth and `uv sync`.
 #
-# Env: TAB (name or Drive id; empty = lint EDITION), EDITION (default current),
-# FOLDER (optional folder to search TAB in), GITHUB_STEP_SUMMARY.
+# Env: TAB (name or Drive id; empty = lint EDITION), EDITION (default current;
+# "all" = every tab in the song sheet folders), FOLDER (optional folder to
+# search TAB in), GITHUB_STEP_SUMMARY, GITHUB_EVENT_NAME.
+#
+# On pull requests, and when EDITION is "all", it also surveys how chords are
+# spelled across every tab (songbook-tools chord-spellings), to settle
+# chord-naming rules.
 #
 # Exits 0 when lint ran, whether or not it found issues; non-zero when it
 # couldn't run (no Drive access, tab not found or ambiguous, a crash).
@@ -81,3 +86,17 @@ fi
   echo
   echo "</details>"
 } >> "$summary"
+
+# Chord spellings across every tab. A failure here doesn't fail the job: the
+# lint above is the job's result.
+if [ -z "${TAB:-}" ] && { [ "${GITHUB_EVENT_NAME:-}" = pull_request ] || [ "$EDITION" = all ]; }; then
+  if uv run --no-sync songbook-tools chord-spellings --edition all > chords.md 2> chords.err; then
+    echo "::group::Chord spellings (all tabs)"
+    cat chords.md
+    echo "::endgroup::"
+    { echo; cat chords.md; } >> "$summary"
+  else
+    echo "::warning::chord-spellings failed; see the log."
+    tail -n 25 chords.err >&2
+  fi
+fi

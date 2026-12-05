@@ -4,7 +4,12 @@ import pytest
 
 from ..testing import tab
 from . import lint
-from .chords import chord_glued_to_word_end, chord_style, special_chord_notation
+from .chords import (
+    chord_glued_to_word_end,
+    chord_style,
+    malformed_chord,
+    special_chord_notation,
+)
 
 
 def test_chord_style_correct():
@@ -86,3 +91,34 @@ def test_strum_patterns_and_maj_spelling_are_chords():
 def test_floating_instead_of_attached_is_not_lintable():
     # ❌ in the guide, but only the recording says the change lands on "birth".
     assert chord_glued_to_word_end(tab("Happy **(G)** birthday to **(D7)** you")) == []
+
+
+@pytest.mark.parametrize(
+    "line, fixed",
+    [
+        ("**(am)**", "Am"),
+        ("**(f#m7)**", "F#m7"),
+        ("**(Hm)**", "Bm"),
+        ("**(D/f#)**", "D/F#"),
+        ("**(C maj7)**", "Cmaj7"),
+        ("**( G )**", "G"),
+        ("(G / B) not bold either", "G/B"),
+    ],
+)
+def test_malformed_chord_incorrect(line, fixed):
+    assert [f.message.split("write ")[1] for f in malformed_chord(tab(line))] == [
+        f"({fixed})"
+    ]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "**(Am)** **(F#m7)** **(D/F#)** **(Cmaj7)** **(N/C)** **(X)** **(C↓)**",
+        "Jack sings *(hm)* and *(a)* and (oh yeah)",  # backing vocals
+        "**(N.C.)** **(x)**",  # special notation's job
+        "*\\[solo\\]* **(ooh)**",
+    ],
+)
+def test_malformed_chord_correct(line):
+    assert malformed_chord(tab(line)) == []

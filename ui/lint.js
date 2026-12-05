@@ -79,11 +79,11 @@
 
   function fillEditions(editions) {
     const select = $('lint-edition-select');
-    select.replaceChildren();
+    select.replaceChildren(el('optgroup', { label: 'Everything' },
+      el('option', { value: 'all', text: 'All tabs (every tab in the song sheet folders)' })));
     const usable = editions.filter((e) => e.status !== 'error');
     if (!usable.length) {
-      select.append(el('option', { value: '', text: 'Could not load editions' }));
-      return;
+      select.append(el('option', { value: '', disabled: true, text: 'Could not load editions' }));
     }
     const groups = [['config', 'Standard'], ['drive', 'Google Drive']];
     for (const [source, label] of groups) {
@@ -309,6 +309,8 @@
         (r.done ? '' : ` (${t.linted + t.failed.length} of ${r.tabs.length} checked)`);
     }
     const actions = el('div', { class: 'lint-summary-actions' },
+      el('button', { type: 'button', class: 'lint-small-btn', title: 'Share a link that re-runs this report', onclick: (e) => shareLink(e.currentTarget) },
+        icon('share'), 'Share'),
       r.done && (t.issues || t.failed.length)
         ? el('button', { type: 'button', class: 'lint-small-btn', onclick: (e) => copyMarkdown(e.currentTarget) },
           icon('content_copy'), 'Copy as Markdown')
@@ -455,14 +457,41 @@
     return out.join('\n');
   }
 
+  // Show `text` on a button for a moment, then put its label back.
+  function flash(button, text) {
+    const label = button.lastChild;
+    const original = label.textContent;
+    label.textContent = text;
+    setTimeout(() => { label.textContent = original; }, 2000);
+  }
+
   async function copyMarkdown(button) {
     try {
       await navigator.clipboard.writeText(toMarkdown(run));
-      button.lastChild.textContent = 'Copied';
+      flash(button, 'Copied');
     } catch (_) {
-      button.lastChild.textContent = 'Copy failed';
+      flash(button, 'Copy failed');
     }
-    setTimeout(() => { button.lastChild.textContent = 'Copy as Markdown'; }, 2000);
+  }
+
+  // The page's URL re-runs this report (#lint/tab/<id>, #lint/edition/<id>).
+  // Phones get the system share sheet; elsewhere the link is copied.
+  async function shareLink(button) {
+    const url = location.href;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: `Lint: ${run.title}`, url });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      flash(button, 'Link copied');
+    } catch (_) {
+      window.prompt('Copy this link:', url);
+    }
   }
 
   function rerun() {

@@ -16,6 +16,9 @@ from .model import Finding, from_docs_json
 from .rules import lint
 
 GDOC_MIME = "application/vnd.google-apps.document"
+# Not an edition: every tab in the song sheet folders, whatever its status.
+ALL_TABS = "all"
+ALL_TABS_TITLE = "All tabs"
 
 
 @dataclass
@@ -57,8 +60,9 @@ def lint_file(c: Clients, f: File, select=(), ignore=()) -> list[Finding]:
 def edition_files(c: Clients, edition_id: str) -> tuple[str, list[File]]:
     """The title and the Google Docs songs of an edition.
 
-    *edition_id* is a configured edition's id or the Drive folder id of a
-    ``.songbook.yaml`` edition. Raises LookupError if it is neither.
+    *edition_id* is a configured edition's id, the Drive folder id of a
+    ``.songbook.yaml`` edition, or ``all`` for every tab in the song sheet
+    folders. Raises LookupError if it is none of those.
     """
     # Imported here: the worker modules pull in PDF tooling the API only needs
     # for this path.
@@ -69,6 +73,12 @@ def edition_files(c: Clients, edition_id: str) -> tuple[str, list[File]]:
     )
 
     settings = get_settings()
+    if edition_id == ALL_TABS:
+        files = collect_and_sort_files(
+            song_source=_song_source_for(c.gdrive),
+            source_folders=settings.song_sheets.folder_ids,
+        )
+        return ALL_TABS_TITLE, [f for f in files if f.mimeType == GDOC_MIME]
     edition = next((e for e in settings.editions if e.id == edition_id), None)
     files = None
     if edition is None:

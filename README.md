@@ -229,20 +229,29 @@ uv run songbook-tools lint help --folder <FOLDER-ID>      # by name, in another 
 uv run songbook-tools lint <DOC-ID> --statistics          # count per rule
 uv run songbook-tools lint <DOC-ID> --format json         # for scripts
 uv run songbook-tools lint --edition current --statistics # every song in an edition
+uv run songbook-tools lint --edition all --statistics     # every tab in the song sheet folders
+uv run songbook-tools chord-spellings                     # how chords are spelled, across all tabs
 ```
+
+`chord-spellings` writes a Markdown report that lines up the ways the same
+chord is written (`Bb` / `B♭`, `Cmaj7` / `CM7`, `A#` / `Bb`), plus chord
+look-alikes, to decide chord-naming rules.
 
 No local setup needed, two ways:
 
 - The **Lint** tab of the web UI lints one tab (by name or Google Doc link) or a
   whole songbook, and shows a report: issues per rule, then each tab's issues
   with the offending text, a link to the doc, and a Markdown export for review
-  comments. Report links can be shared: `…/#lint/tab/<DOC-ID>` or
-  `…/#lint/edition/<EDITION-ID>`. It calls the API's `GET /lint/rules`,
+  comments. **Share** copies a link that re-runs the report:
+  `…/#lint/tab/<DOC-ID>` or `…/#lint/edition/<EDITION-ID>` (`all` for every
+  tab). It calls the API's `GET /lint/rules`,
   `/lint/search?q=`, `/lint/edition?id=` and `/lint/tab?id=` routes. A songbook
   is linted one tab per request, so no request runs long. Only tabs in the song
   sheet folders can be linted there: the API is public, and reports quote the
   document's text.
-- The **Lint Tabs** workflow runs the same command in CI.
+- The **Lint Tabs** workflow runs the same command in CI. On pull requests,
+  and with the edition set to `all`, it also adds the `chord-spellings` report
+  to the run's summary.
 Start it from the Actions tab (Lint Tabs → Run workflow) with a tab name, a
 Drive id or an edition; results are in the run's summary. It also lints the
 current edition on every pull request that changes the linter.

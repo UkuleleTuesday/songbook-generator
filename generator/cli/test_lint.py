@@ -234,3 +234,16 @@ def test_unknown_rule_is_a_usage_error(runner, mocker):
 
     assert result.exit_code == 2
     assert "unknown rule(s): T999" in result.output
+
+
+def test_chord_spellings_reports_every_tab(runner, mocker):
+    _mock_edition(
+        mocker, {"Clean - Artist": _template_like(), "Messy - Artist": _messy_doc()}
+    )
+
+    result = runner.invoke(cli, ["chord-spellings", "--edition", "current"])
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("## Chord spellings: ")
+    assert "in 2 tabs." in result.stdout
+    assert "| `C` |" in result.stdout

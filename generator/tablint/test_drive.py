@@ -46,3 +46,13 @@ def test_unknown_edition_raises_lookup_error(c, mocker):
 
     with pytest.raises(LookupError, match="not found"):
         tabs.edition_files(c, "nope")
+
+
+def test_all_is_every_song_sheet_unfiltered(c, mocker):
+    collect = mocker.patch(
+        "generator.worker.pdf.collect_and_sort_files", return_value=[DOC, PDF]
+    )
+    mocker.patch("generator.worker.pdf._song_source_for")
+
+    assert tabs.edition_files(c, "all") == ("All tabs", [DOC])
+    assert "client_filter" not in collect.call_args.kwargs

@@ -48,6 +48,34 @@ def is_chord(body: str) -> bool:
     return bool(CHORD_BODY_RE.match(body.strip()))
 
 
+_SPACES_RE = re.compile(r"\s+")
+# A root or bass letter, lower-case or the German H (B natural).
+_ROOT_LETTER_RE = re.compile(r"(^|/)([a-hH])")
+
+
+def _fix_root_letters(s: str) -> str:
+    return _ROOT_LETTER_RE.sub(
+        lambda m: m.group(1) + ("B" if m.group(2) in "hH" else m.group(2).upper()), s
+    )
+
+
+def repaired_chord(body: str, bold: bool) -> str | None:
+    """The chord a near-miss bracket body was meant to be, or None.
+
+    ``( C )`` and ``(C maj7)`` lose their spaces. A bold body, which is meant
+    as a chord, also gets upper-case root and bass letters, with the German H
+    read as B: ``(am)``, ``(Hm)``, ``(D/f#)``. Bold is required for those
+    because ``(hm)`` or ``(a)`` in plain text are backing vocals.
+    """
+    stripped = body.strip()
+    if is_chord(body):
+        return stripped if stripped != body else None
+    fixed = _SPACES_RE.sub("", stripped)
+    if bold:
+        fixed = _fix_root_letters(fixed)
+    return fixed if fixed != stripped and is_chord(fixed) else None
+
+
 def chord_spans(text: str) -> list[tuple[int, int, str]]:
     """(start, end, body) of each ``(chord)`` token, end exclusive."""
     return [
