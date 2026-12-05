@@ -9,6 +9,7 @@ report quotes the document's text.
 """
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from google.auth.exceptions import GoogleAuthError
 from googleapiclient.errors import HttpError
@@ -16,10 +17,14 @@ from loguru import logger
 
 from ..common.config import get_settings
 from ..tablint import drive as tabs
+from ..tablint.model import from_docs_json
 from ..tablint.report import json_report
-from ..tablint.rules import RULES
+from ..tablint.rules import RULES, lint
 
 _clients = None
+# Reads the document while the request checks where it lives: the two Drive
+# round trips are most of a request's time.
+_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="lint")
 
 
 def _get_clients():
@@ -96,6 +101,8 @@ def handle_tab(file_id, headers):
     if not file_id:
         return _error("pass ?id=<Google Doc id>", 400, headers)
     c = _get_clients()
+    # Started now, but only returned once the checks below pass.
+    document = _executor.submit(tabs.fetch_document, c, file_id)
     try:
         files = c.gdrive.get_files_metadata_by_ids([file_id])
     except HttpError:
@@ -112,7 +119,7 @@ def handle_tab(file_id, headers):
             headers,
         )
     try:
-        findings = tabs.lint_file(c, f)
+        findings = lint(from_docs_json(document.result(), f.name))
     except HttpError as e:
         logger.error(f"lint: can't read {f.name} ({f.id}): {e}")
         return _error(f"can't read {f.name}: {e.reason}", 502, headers)

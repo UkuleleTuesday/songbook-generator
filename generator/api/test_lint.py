@@ -87,10 +87,14 @@ def test_tab_outside_song_sheet_folders_is_refused(clients):
         _doc_file(parents=["somewhere-else"])
     ]
 
+    clients.docs.documents.return_value.get.return_value.execute.return_value = (
+        _messy_doc()
+    )
+
     body, status = _get("/lint/tab", id="doc1")
 
     assert status == 403
-    clients.docs.documents.assert_not_called()
+    assert set(body) == {"error"}  # nothing from the document leaks out
 
 
 def test_unknown_tab_is_404(clients):

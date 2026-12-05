@@ -39,13 +39,18 @@ def clients(cache=None) -> Clients:
     return Clients(docs, drive, GoogleDriveClient(cache=cache, drive=drive))
 
 
-def lint_file(c: Clients, f: File, select=(), ignore=()) -> list[Finding]:
-    """Read one Google Doc and lint it. Raises HttpError if it can't be read."""
-    document = (
+def fetch_document(c: Clients, file_id: str) -> dict:
+    """The Docs API document, with every tab's content. Raises HttpError."""
+    return (
         c.docs.documents()
-        .get(documentId=f.id, includeTabsContent=True)
+        .get(documentId=file_id, includeTabsContent=True)
         .execute(num_retries=get_settings().google_cloud.drive_client.api_retries)
     )
+
+
+def lint_file(c: Clients, f: File, select=(), ignore=()) -> list[Finding]:
+    """Read one Google Doc and lint it. Raises HttpError if it can't be read."""
+    document = fetch_document(c, f.id)
     return lint(from_docs_json(document, f.name), select=select, ignore=ignore)
 
 
