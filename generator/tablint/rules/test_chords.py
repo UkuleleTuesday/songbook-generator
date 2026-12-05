@@ -7,6 +7,7 @@ from . import lint
 from .chords import (
     chord_glued_to_word_end,
     chord_style,
+    major_seventh_spelling,
     malformed_chord,
     no_slash_chords,
     special_chord_notation,
@@ -38,7 +39,7 @@ def test_special_chord_notation_correct():
 
 def test_extended_chords_are_chords():
     t = tab(
-        "**(Cmaj7)**a **(Dsus4)**b **(A7sus4)**c **(Gaug)**d **(C#m7b5)**e **(Cadd9)**g"
+        "**(CMaj7)**a **(Dsus4)**b **(A7sus4)**c **(Gaug)**d **(C#m7b5)**e **(Cadd9)**g"
     )
     assert lint(t) == []
 
@@ -115,7 +116,7 @@ def test_malformed_chord_incorrect(line, fixed):
 @pytest.mark.parametrize(
     "line",
     [
-        "**(Am)** **(F#m7)** **(Cmaj7)** **(N/C)** **(X)** **(C↓)**",
+        "**(Am)** **(F#m7)** **(CMaj7)** **(N/C)** **(X)** **(C↓)**",
         "Jack sings *(hm)* and *(a)* and (oh yeah)",  # backing vocals
         "**(N.C.)** **(x)**",  # special notation's job
         "*\\[solo\\]* **(ooh)**",
@@ -139,3 +140,24 @@ def test_no_slash_chords_incorrect(line, message):
 def test_no_slash_chords_correct():
     t = tab("**(D)** **(F#m)** **(N/C)** AC/DC and either/or in the lyrics")
     assert no_slash_chords(t) == []
+
+
+@pytest.mark.parametrize(
+    "line, fixed, written",
+    [
+        ("**(Cmaj7)**", "CMaj7", "Cmaj7"),
+        ("**(AM7)**", "AMaj7", "AM7"),
+        ("**(Bbmaj7)**", "BbMaj7", "Bbmaj7"),
+        ("**(F#maj9)**", "F#Maj9", "F#maj9"),
+        ("**(Dmaj7↓↓)**", "DMaj7", "Dmaj7"),
+    ],
+)
+def test_major_seventh_spelling_incorrect(line, fixed, written):
+    assert [f.message for f in major_seventh_spelling(tab(line))] == [
+        f"write major sevenths as Maj7: ({fixed}), not ({written})"
+    ]
+
+
+def test_major_seventh_spelling_correct():
+    t = tab("**(CMaj7)** **(BbMaj7)** **(Am7)** **(CMaj7no3)** **(Dm)** **(G7)**")
+    assert major_seventh_spelling(t) == []

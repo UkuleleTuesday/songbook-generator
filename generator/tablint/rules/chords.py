@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from ..model import Tab
 from ..text import (
     BRACKET_RE,
@@ -120,4 +122,27 @@ def no_slash_chords(tab: Tab):
                         line.number,
                         quote(text, start, end),
                         f"slash chord ({name}): drop the bass note and write ({chord})",
+                    )
+
+
+# The major quality written any way but "Maj": Cmaj7, CM7, Cmaj9.
+_OTHER_MAJOR_RE = re.compile(r"(?<=[A-G#b♯♭])(?:maj|M)(?=\d)")
+
+
+@rule("T020", "major-seventh-spelling")
+def major_seventh_spelling(tab: Tab):
+    """Major sevenths are written Maj7: ``(CMaj7)``, not ``(Cmaj7)`` or ``(CM7)``.
+
+    Not in the guide yet; Maj7 is what most tabs use.
+    """
+    for line in tab.body_lines:
+        text = line.text
+        for start, end, body in chord_spans(text):
+            for name in chord_names(body):
+                fixed = _OTHER_MAJOR_RE.sub("Maj", name)
+                if fixed != name:
+                    yield (
+                        line.number,
+                        quote(text, start, end),
+                        f"write major sevenths as Maj7: ({fixed}), not ({name})",
                     )
