@@ -78,8 +78,8 @@ def test_fetch_document_waits_out_quota_refusals(c, mocker, no_sleep):
 
 
 def test_fetch_document_gives_up_after_its_waits(c, mocker, no_sleep):
-    c.docs.documents.return_value.get.return_value.execute.side_effect = (
-        _quota_error(mocker)
+    c.docs.documents.return_value.get.return_value.execute.side_effect = _quota_error(
+        mocker
     )
 
     with pytest.raises(HttpError):
@@ -88,8 +88,8 @@ def test_fetch_document_gives_up_after_its_waits(c, mocker, no_sleep):
 
 
 def test_fetch_document_does_not_retry_other_errors(c, mocker, no_sleep):
-    c.docs.documents.return_value.get.return_value.execute.side_effect = (
-        _quota_error(mocker, status=403)
+    c.docs.documents.return_value.get.return_value.execute.side_effect = _quota_error(
+        mocker, status=403
     )
 
     with pytest.raises(HttpError):
