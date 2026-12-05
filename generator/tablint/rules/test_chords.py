@@ -8,6 +8,7 @@ from .chords import (
     chord_glued_to_word_end,
     chord_style,
     malformed_chord,
+    no_slash_chords,
     special_chord_notation,
 )
 
@@ -37,7 +38,7 @@ def test_special_chord_notation_correct():
 
 def test_extended_chords_are_chords():
     t = tab(
-        "**(Cmaj7)**a **(Dsus4)**b **(A7sus4)**c **(Gaug)**d **(C#m7b5)**e **(D/F#)**f **(Cadd9)**g"
+        "**(Cmaj7)**a **(Dsus4)**b **(A7sus4)**c **(Gaug)**d **(C#m7b5)**e **(Cadd9)**g"
     )
     assert lint(t) == []
 
@@ -99,7 +100,7 @@ def test_floating_instead_of_attached_is_not_lintable():
         ("**(am)**", "Am"),
         ("**(f#m7)**", "F#m7"),
         ("**(Hm)**", "Bm"),
-        ("**(D/f#)**", "D/F#"),
+        ("**(Am/c)**", "Am/C"),
         ("**(C maj7)**", "Cmaj7"),
         ("**( G )**", "G"),
         ("(G / B) not bold either", "G/B"),
@@ -114,7 +115,7 @@ def test_malformed_chord_incorrect(line, fixed):
 @pytest.mark.parametrize(
     "line",
     [
-        "**(Am)** **(F#m7)** **(D/F#)** **(Cmaj7)** **(N/C)** **(X)** **(C↓)**",
+        "**(Am)** **(F#m7)** **(Cmaj7)** **(N/C)** **(X)** **(C↓)**",
         "Jack sings *(hm)* and *(a)* and (oh yeah)",  # backing vocals
         "**(N.C.)** **(x)**",  # special notation's job
         "*\\[solo\\]* **(ooh)**",
@@ -122,3 +123,19 @@ def test_malformed_chord_incorrect(line, fixed):
 )
 def test_malformed_chord_correct(line):
     assert malformed_chord(tab(line)) == []
+
+
+@pytest.mark.parametrize(
+    "line, message",
+    [
+        ("**(D/F#)**", "slash chord (D/F#): drop the bass note and write (D)"),
+        ("**(Am7/G↓↓)**", "slash chord (Am7/G): drop the bass note and write (Am7)"),
+    ],
+)
+def test_no_slash_chords_incorrect(line, message):
+    assert [f.message for f in no_slash_chords(tab(line))] == [message]
+
+
+def test_no_slash_chords_correct():
+    t = tab("**(D)** **(F#m)** **(N/C)** AC/DC and either/or in the lyrics")
+    assert no_slash_chords(t) == []

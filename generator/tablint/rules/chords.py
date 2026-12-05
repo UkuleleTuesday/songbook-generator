@@ -7,6 +7,7 @@ from ..text import (
     BRACKET_RE,
     NC_LOOKALIKE_RE,
     PAREN_RE,
+    chord_names,
     chord_spans,
     is_chord,
     is_wordchar,
@@ -101,3 +102,22 @@ def malformed_chord(tab: Tab):
                     quote(text, m.start(), m.end()),
                     f"({m.group(1)}) is not written as a chord: write ({fixed})",
                 )
+
+
+@rule("T019", "no-slash-chords")
+def no_slash_chords(tab: Tab):
+    """No slash chords: ``(D)``, not ``(D/F#)``.
+
+    Not in the guide yet; no tab in the song sheet folders uses one.
+    """
+    for line in tab.body_lines:
+        text = line.text
+        for start, end, body in chord_spans(text):
+            for name in chord_names(body):
+                if "/" in name:
+                    chord = name.split("/")[0]
+                    yield (
+                        line.number,
+                        quote(text, start, end),
+                        f"slash chord ({name}): drop the bass note and write ({chord})",
+                    )

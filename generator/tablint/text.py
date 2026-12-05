@@ -20,6 +20,7 @@ CHORD_NAME = rf"{_ROOT}{_QUALITY}{_EXT}(?:/{_ROOT})?"
 # One chord, or a strum pattern of chords in one bracket as approved tabs write
 # it: (C↓), (Ab↓↓↓↓), (Dm↓↓C↓).
 CHORD_BODY_RE = re.compile(rf"^(?:(?:{CHORD_NAME}↓*)+|X|N/C)$")
+CHORD_NAME_RE = re.compile(CHORD_NAME)
 PAREN_RE = re.compile(r"\(([^()\n]{1,12})\)")
 BRACKET_RE = re.compile(r"\[([^\[\]\n]*)\]")
 BPM_RE = re.compile(r"(\b\d{2,3}|X{2,3})\s?bpm\b", re.IGNORECASE)
@@ -46,6 +47,18 @@ APOSTROPHES = "'’"
 
 def is_chord(body: str) -> bool:
     return bool(CHORD_BODY_RE.match(body.strip()))
+
+
+def chord_names(body: str) -> list[str]:
+    """The chord names in one ``(...)`` body: ``Dm↓↓C↓`` is Dm and C."""
+    if body.strip() in ("X", "N/C"):
+        return []
+    return [
+        name
+        for part in body.strip().split("↓")
+        for name in CHORD_NAME_RE.findall(part)
+        if name
+    ]
 
 
 _SPACES_RE = re.compile(r"\s+")

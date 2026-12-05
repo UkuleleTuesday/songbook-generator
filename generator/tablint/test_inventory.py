@@ -1,4 +1,5 @@
-from .inventory import Inventory, chord_names, markdown, root
+from .inventory import Inventory, markdown, root
+from .text import chord_names
 from .testing import tab
 
 

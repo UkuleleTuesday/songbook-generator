@@ -12,9 +12,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from .model import Tab
-from .text import CHORD_NAME, PAREN_RE, chord_spans, repaired_chord, visible
+from .text import PAREN_RE, chord_names, chord_spans, repaired_chord, visible
 
-_CHORD_RE = re.compile(CHORD_NAME)
 _ROOT_RE = re.compile(r"^([A-G])([#b♯♭]?)(.*)$")
 
 # Notation choices: (question, {spelling label: regex on the chord name}).
@@ -38,18 +37,6 @@ NOTATIONS: list[tuple[str, dict[str, str]]] = [
 # Enharmonic roots: the same pitch, spelled two ways.
 ENHARMONICS = [("A#", "Bb"), ("C#", "Db"), ("D#", "Eb"), ("F#", "Gb"), ("G#", "Ab")]
 _SIGN = str.maketrans({"♭": "b", "♯": "#"})
-
-
-def chord_names(body: str) -> list[str]:
-    """The chord names in one ``(...)`` body: ``Dm↓↓C↓`` is Dm and C."""
-    if body.strip() in ("X", "N/C"):
-        return []
-    return [
-        name
-        for part in body.strip().split("↓")
-        for name in _CHORD_RE.findall(part)
-        if name
-    ]
 
 
 def root(name: str) -> str:
