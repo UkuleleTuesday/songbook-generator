@@ -23,6 +23,10 @@
         </div>
         <div class="mdl-card__actions">
           <div class="mdl-tabs mdl-js-tabs mdl-js-ripple-effect">
+            <div class="mdl-tabs__tab-bar">
+              <a href="#generator-panel" class="mdl-tabs__tab is-active" id="generator-tab">Generate</a>
+              <a href="#lint-panel" class="mdl-tabs__tab" id="lint-tab">Lint</a>
+            </div>
             <section class="mdl-tabs__panel is-active" id="generator-panel">
               <form id="jobForm" style="text-align: left;">
                 <div class="source-toggle-group">
@@ -66,6 +70,54 @@
                 </div>
                 <div id="editions-error" style="display: none; color: #c62828; font-size: 0.85rem; margin-top: 0.25rem;"></div>
               </form>
+            </section>
+            <section class="mdl-tabs__panel" id="lint-panel">
+              <div class="lint-intro">
+                Check tabs against the mechanical rules of the tabbing guide:
+                chord and instruction style, the legend, punctuation, fonts and sizes.
+                Hover an issue's code to see the guide rule it comes from.
+              </div>
+              <div class="source-toggle" role="group" aria-label="What to lint">
+                <label class="source-toggle-option">
+                  <input type="radio" name="lint_scope" value="tab" checked>
+                  <span>One tab</span>
+                </label>
+                <label class="source-toggle-option">
+                  <input type="radio" name="lint_scope" value="edition">
+                  <span>Whole songbook</span>
+                </label>
+              </div>
+              <form id="lint-tab-form" class="lint-form">
+                <label class="editions-section-label" for="lint-tab-input">Tab name, Google Doc link or ID</label>
+                <div class="lint-input-row">
+                  <input id="lint-tab-input" class="lint-input" type="text"
+                         placeholder="e.g. Wonderwall" autocomplete="off" required>
+                  <button type="submit" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored lint-run-btn">
+                    <i class="material-icons" aria-hidden="true">spellcheck</i> Lint
+                  </button>
+                </div>
+                <div id="lint-matches" class="lint-matches" hidden></div>
+              </form>
+              <form id="lint-edition-form" class="lint-form" hidden>
+                <label class="editions-section-label" for="lint-edition-select">Songbook edition</label>
+                <div class="lint-input-row">
+                  <select id="lint-edition-select" class="lint-input" required>
+                    <option value="">Loading editions…</option>
+                  </select>
+                  <button type="submit" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored lint-run-btn">
+                    <i class="material-icons" aria-hidden="true">spellcheck</i> Lint
+                  </button>
+                </div>
+              </form>
+              <div id="lint-progress" class="lint-progress" hidden>
+                <div class="lint-progress-track"><div class="lint-progress-fill"></div></div>
+                <div class="lint-progress-info">
+                  <span class="lint-progress-text"></span>
+                  <button type="button" class="lint-cancel-btn">Cancel</button>
+                </div>
+              </div>
+              <div id="lint-error" class="lint-error" role="alert" hidden></div>
+              <div id="lint-report" class="lint-report" aria-live="polite"></div>
             </section>
           </div>
         </div>
@@ -513,12 +565,14 @@
         const data = await res.json();
         allEditions = data.editions || [];
         hasDriveError = !!data.drive_error;
+        document.dispatchEvent(new CustomEvent('editions-loaded', { detail: allEditions }));
 
         const selectedSource = document.querySelector(
           'input[name="edition_source"]:checked'
         ).value;
         renderEditions(selectedSource);
       } catch (err) {
+        document.dispatchEvent(new CustomEvent('editions-loaded', { detail: [] }));
         grid.innerHTML =
           '<p class="editions-empty-msg">Could not load editions.</p>';
         editionsError.textContent = 'Could not load editions from the API.';
@@ -609,5 +663,6 @@
       );
     });
   </script>
+  <script src="lint.js"></script>
 </body>
 </html>

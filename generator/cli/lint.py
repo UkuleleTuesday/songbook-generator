@@ -3,23 +3,15 @@ import json
 import sys
 
 import click
-from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
-from ..common.caching import init_cache
-from ..common.config import get_settings
-from ..common.filters import parse_filters
-from ..common.gdrive import GoogleDriveClient
+from ..tablint import drive as tabs
 from ..tablint.report import json_report, rule_counts, text_lines
-from ..tablint.model import from_docs_json
-from ..tablint.rules import lint, select_rules
-from ..worker.gcp import get_credentials
-from ..worker.pdf import _make_song_source, collect_and_sort_files
+from ..tablint.rules import select_rules
 from .utils import _resolve_file_id
 
 # Exit codes: 0 clean, 1 issues found, 2 tab not found, ambiguous or unreadable.
 EXIT_NOT_FOUND = 2
-GDOC_MIME = "application/vnd.google-apps.document"
 
 
 @click.command("lint")
@@ -80,32 +72,27 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, igno
     except ValueError as e:
         raise click.UsageError(str(e)) from e
 
-    settings = get_settings()
-    credential_config = settings.google_cloud.credentials.get("tab-linter")
-    if not credential_config:
-        click.echo("Error: credential config 'tab-linter' not found.", err=True)
-        raise click.Abort()
-
-    creds = get_credentials(
-        scopes=credential_config.scopes, target_principal=credential_config.principal
-    )
-    docs = build("docs", "v1", credentials=creds)
-    drive = build("drive", "v3", credentials=creds)
-    cache = init_cache()
-    gdrive_client = GoogleDriveClient(cache=cache, drive=drive)
+    try:
+        c = tabs.clients()
+    except RuntimeError as e:
+        click.echo(f"Error: {e}.", err=True)
+        raise click.Abort() from e
 
     # Lookup chatter goes to stderr so --format json stays parseable.
     with contextlib.redirect_stdout(sys.stderr):
         if edition:
-            files = _edition_files(settings, edition, drive, cache)
+            try:
+                _, files = tabs.edition_files(c, edition)
+            except LookupError as e:
+                raise click.BadParameter(str(e), param_hint="--edition") from e
         else:
             try:
                 file_id = _resolve_file_id(
-                    gdrive_client, " ".join(tab), list(folders) or None
+                    c.gdrive, " ".join(tab), list(folders) or None
                 )
             except click.Abort:
                 ctx.exit(EXIT_NOT_FOUND)
-            files = gdrive_client.get_files_metadata_by_ids([file_id])
+            files = c.gdrive.get_files_metadata_by_ids([file_id])
             if not files:
                 click.echo(f"Error: can't open tab {file_id}.", err=True)
                 ctx.exit(EXIT_NOT_FOUND)
@@ -113,16 +100,10 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, igno
     results, unreadable = [], []
     for f in files:
         try:
-            document = (
-                docs.documents().get(documentId=f.id, includeTabsContent=True).execute()
-            )
+            results.append((f, tabs.lint_file(c, f, select=select, ignore=ignore)))
         except HttpError as e:
             click.echo(f"Error: can't read {f.name} ({f.id}): {e.reason}", err=True)
             unreadable.append(f)
-            continue
-        results.append(
-            (f, lint(from_docs_json(document, f.name), select=select, ignore=ignore))
-        )
     if not edition and unreadable:
         ctx.exit(EXIT_NOT_FOUND)
 
@@ -151,18 +132,6 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, igno
 def _split(values: tuple[str, ...]) -> set[str]:
     """Flatten repeatable, comma-separated option values."""
     return {v.strip() for value in values for v in value.split(",") if v.strip()}
-
-
-def _edition_files(settings, edition, drive, cache):
-    edition_config = next((e for e in settings.editions if e.id == edition), None)
-    if not edition_config:
-        raise click.BadParameter(f"Edition '{edition}' not found in configuration.")
-    files = collect_and_sort_files(
-        song_source=_make_song_source(drive, cache),
-        source_folders=settings.song_sheets.folder_ids,
-        client_filter=parse_filters(edition_config.sections.songs.filters),
-    )
-    return [f for f in files if f.mimeType == GDOC_MIME]
 
 
 def _echo_edition(results, statistics):

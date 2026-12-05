@@ -18,12 +18,11 @@ def runner():
 
 def _mock_services(mocker, document, found=None):
     """Patch the Drive and Docs plumbing behind `lint`."""
-    mocker.patch("generator.cli.lint.get_credentials")
-    mocker.patch("generator.cli.lint.init_cache")
+    mocker.patch("generator.tablint.drive.get_credentials")
     docs = mocker.Mock()
     docs.documents.return_value.get.return_value.execute.return_value = document
     mocker.patch(
-        "generator.cli.lint.build",
+        "generator.tablint.drive.build",
         side_effect=lambda name, *a, **kw: docs if name == "docs" else mocker.Mock(),
     )
     gdrive = mocker.Mock()
@@ -31,7 +30,7 @@ def _mock_services(mocker, document, found=None):
     gdrive.get_files_metadata_by_ids.side_effect = lambda ids: [
         File(id=ids[0], name="Song - Artist")
     ]
-    mocker.patch("generator.cli.lint.GoogleDriveClient", return_value=gdrive)
+    mocker.patch("generator.tablint.drive.GoogleDriveClient", return_value=gdrive)
     return gdrive, docs
 
 
@@ -139,9 +138,9 @@ def _mock_edition(mocker, documents):
             execute=mocker.Mock(return_value=_titled(documents[documentId], documentId))
         )
     )
-    mocker.patch("generator.cli.lint._make_song_source")
+    mocker.patch("generator.worker.pdf._song_source_for")
     collect = mocker.patch(
-        "generator.cli.lint.collect_and_sort_files",
+        "generator.worker.pdf.collect_and_sort_files",
         return_value=[
             *(
                 File(
@@ -193,6 +192,10 @@ def test_edition_json_is_a_list_of_reports(runner, mocker):
 
 def test_unknown_edition_is_a_usage_error(runner, mocker):
     _mock_edition(mocker, {})
+    mocker.patch(
+        "generator.worker.pdf.load_edition_from_drive_folder",
+        side_effect=ValueError("No .songbook.yaml found"),
+    )
 
     result = runner.invoke(cli, ["lint", "--edition", "no-such-edition"])
 
