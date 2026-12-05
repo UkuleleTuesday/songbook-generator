@@ -8,7 +8,9 @@ body {
 .mdl-layout__content {
   display: flex;
   justify-content: center;
-  align-items: center;
+  /* Top, not centred: a long lint report would otherwise push the header
+     off the top of the page, and short pages waste the space above. */
+  align-items: flex-start;
   width: 100%;
 }
 
@@ -23,8 +25,42 @@ body {
   padding: 1rem;
 }
 
-.mdl-card__title {
-  display: block;
+/* Compact header: logo beside the title, one-line tagline. */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 0;
+  text-align: left;
+}
+
+.app-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.app-header-text {
+  min-width: 0;
+}
+
+.app-title {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.app-tagline {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.6);
+  margin: 2px 0 0;
+}
+
+.app-tagline a {
+  color: #3f51b5;
 }
 
 /* Edition card picker */
