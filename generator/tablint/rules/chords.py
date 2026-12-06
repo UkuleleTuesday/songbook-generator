@@ -59,8 +59,8 @@ def special_chord_notation(tab: Tab):
 def chord_glued_to_word_end(tab: Tab):
     """A chord at the end of a word has a space before it: ``in the (F) song``.
 
-    Mid-word chords (``appe(G)ar``) and chords glued to the start of a word
-    (``(G)birthday``) are correct and must not fire. A run of glued chords
+    Mid-word chords (``appe(G)ar``, ``o-a(B↓)-ah``) and chords glued to the
+    start of a word (``(G)birthday``) are correct and must not fire. A run of glued chords
     (``word(F)(G) next``) is judged by what follows the whole run.
     """
     for line in tab.body_lines:
@@ -78,7 +78,11 @@ def chord_glued_to_word_end(tab: Tab):
             after = run_end
             while (m := PAREN_RE.match(text, after)) and not is_chord(m.group(1)):
                 after = m.end()
-            if is_wordchar(text, start - 1) and not is_wordchar(text, after):
+            # A hyphen into more letters continues the word: o-a(B↓)-ah.
+            continues = is_wordchar(text, after) or (
+                text[after : after + 1] in ("-", "‐") and is_wordchar(text, after + 1)
+            )
+            if is_wordchar(text, start - 1) and not continues:
                 yield (
                     line.number,
                     quote(text, start, run_end),

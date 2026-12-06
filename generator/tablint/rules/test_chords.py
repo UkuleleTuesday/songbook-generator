@@ -229,3 +229,12 @@ def test_muted_strum_run_correct():
 def test_muted_strum_run_is_checked_as_a_chord():
     # Read as a chord, so chord style applies: this one isn't bold.
     assert "T001" in [f.code for f in lint(tab("(X↓↓) here"))]
+
+
+def test_chord_inside_a_hyphenated_word_is_correct():
+    t = tab("aah ah o-a**(B↓)**-ah-a-ah if this is for the **(B)** song")
+    assert chord_glued_to_word_end(t) == []
+
+
+def test_chord_before_a_dangling_hyphen_is_still_glued():
+    assert chord_glued_to_word_end(tab("o-a**(B↓)**- ah"))
