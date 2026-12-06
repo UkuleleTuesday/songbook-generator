@@ -159,6 +159,13 @@ gcloud iam service-accounts add-iam-policy-binding "${SONGBOOK_GENERATOR_SERVICE
   --member="serviceAccount:${SONGBOOK_GENERATOR_SERVICE_ACCOUNT}" \
   --role="roles/iam.serviceAccountTokenCreator" || echo "Already bound, continuing…"
 
+# CI workflows that run songbook-tools against Drive (Lint Tabs, Trigger Tag
+# Updater) authenticate as the deployer and impersonate the songbook-generator
+# service account.
+gcloud iam service-accounts add-iam-policy-binding "${SONGBOOK_GENERATOR_SERVICE_ACCOUNT}" \
+  --member="serviceAccount:cloud-run-deployer@${GCP_PROJECT_ID}.iam.gserviceaccount.com" \
+  --role="roles/iam.serviceAccountTokenCreator" || echo "Already bound, continuing…"
+
 echo "8. Make sure service account can write observability stuff"
 # Traces Writer
 gcloud projects add-iam-policy-binding ${GCP_PROJECT_ID} \

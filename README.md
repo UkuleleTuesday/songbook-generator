@@ -209,11 +209,66 @@ Run `uv run songbook-tools --help` for more commands and options.
 
 The `songbook-tools` CLI provides commands for local development and utility tasks,
 organised into groups (`cache`, `songs`, `editions`, `tags`, `metadata`) and
-standalone commands (`generate`, `merge-pdfs`, `validate-pdf`, `print-settings`).
+standalone commands (`generate`, `lint`, `merge-pdfs`, `validate-pdf`, `print-settings`).
 
 Run `uv run songbook-tools --help` for a full list of commands and groups, and
 `uv run songbook-tools <command> --help` (or `uv run songbook-tools <group> <subcommand> --help`)
 for detailed options on any individual command.
+
+### Tab lint
+
+`lint` checks a tab against the mechanical rules of the tabbing guide (chord
+and instruction style, lyric punctuation, legend, title, fonts and sizes). It
+reads the Docs API document, so it sees bold, underline and font sizes, and runs
+without Gemini:
+
+```bash
+uv run songbook-tools lint all my loving                  # by name, in the song sheet folders
+uv run songbook-tools lint <DOC-ID>                       # by Drive id, any folder
+uv run songbook-tools lint help --folder <FOLDER-ID>      # by name, in another folder
+uv run songbook-tools lint <DOC-ID> --statistics          # count per rule
+uv run songbook-tools lint <DOC-ID> --format json         # for scripts
+uv run songbook-tools lint --edition current --statistics # every song in an edition
+uv run songbook-tools lint --edition all --statistics     # every tab in the song sheet folders
+uv run songbook-tools chord-spellings                     # how chords are spelled, across all tabs
+```
+
+`chord-spellings` writes a Markdown report that lines up the ways the same
+chord is written (`Bb` / `B♭`, `Cmaj7` / `CM7`, `A#` / `Bb`), plus chord
+look-alikes, to decide chord-naming rules.
+
+No local setup needed, two ways:
+
+- The **Lint** tab of the web UI lints one tab (by name or Google Doc link) or a
+  whole songbook, and shows a report: issues per rule, then each tab's issues
+  with the offending text, a link to the doc, and a Markdown export for review
+  comments. **Share** copies a link that re-runs the report:
+  `…/#lint/tab/<DOC-ID>` or `…/#lint/edition/<EDITION-ID>` (`all` for every
+  tab). It calls the API's `GET /lint/rules`,
+  `/lint/search?q=`, `/lint/edition?id=` and `/lint/tab?id=` routes. A songbook
+  is linted one tab per request, so no request runs long. Only tabs in the song
+  sheet folders can be linted there: the API is public, and reports quote the
+  document's text.
+- The **Lint Tabs** workflow runs the same command in CI. On pull requests,
+  and with the edition set to `all`, it also adds the `chord-spellings` report
+  to the run's summary.
+Start it from the Actions tab (Lint Tabs → Run workflow) with a tab name, a
+Drive id or an edition; results are in the run's summary. It also lints the
+current edition on every pull request that changes the linter.
+
+Exit codes: 0 clean (or warnings only), 1 errors found, 2 tab not found or
+ambiguous. Most rules are errors; a few are warnings (worth a look, not a
+blocker), marked `warning:` in the output.
+
+Each rule has a stable code (`T001`…) and a name, and enforces one rule of the
+tabbing guide. Pick rules with `--select` / `--ignore` (codes or names,
+comma-separated). Rules live in `generator/tablint/rules/`, one module per
+guide section; each is a plain function registered with `@rule(code, name,
+guide_rule=...)`. To list them:
+
+```bash
+uv run python -c "from generator.tablint.rules import RULES; [print(r.code, r.name, '-', r.summary) for r in RULES]"
+```
 
 ### Song metadata snapshot (`tabdb.csv`)
 

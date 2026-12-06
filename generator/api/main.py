@@ -13,6 +13,7 @@ from ..common.config import get_settings
 from ..common.gdrive import GoogleDriveClient, client as build_drive_client
 from ..common.editions import scan_drive_editions
 from ..worker.gcp import get_credentials
+from .lint import handle_lint
 
 _DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 
@@ -336,6 +337,13 @@ def api_main(req):
             logger.info("Handling GET request for editions")
             span.set_attribute("request.type", "get_editions")
             return handle_get_editions(services)
+
+        # GET /lint/... : lint song sheets for the UI's Lint tab
+        if req.method == "GET" and req.path.startswith("/lint/"):
+            span.set_attribute("request.type", "lint")
+            response = handle_lint(req, _cors_headers())
+            if response is not None:
+                return response
 
         # GET job status at /{job_id}
         if req.method == "GET":
