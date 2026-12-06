@@ -85,9 +85,13 @@ def repeat_marker(tab: Tab):
             )
 
 
-@rule("T014", "tempo-change", guide_rule="Tempo changes inline")
+@rule("T014", "tempo-change", guide_rule="Tempo changes inline", severity="warning")
 def tempo_change(tab: Tab):
-    """A tempo change gives the new bpm inline, e.g. [100bpm], not a description."""
+    """A tempo change is better given as the new bpm inline, e.g. [100bpm].
+
+    A warning: [free tempo] or [slowing down] can be fine, a bpm is just
+    easier to follow.
+    """
     for line, _, body, q in instructions(tab):
         if is_label_or_repeat(body):
             continue
@@ -95,5 +99,5 @@ def tempo_change(tab: Tab):
             yield (
                 line.number,
                 q,
-                f"[{body}] describes a tempo change: give the new bpm, e.g. [100bpm]",
+                f"[{body}]: prefer annotating a bpm change, e.g. [100bpm]",
             )

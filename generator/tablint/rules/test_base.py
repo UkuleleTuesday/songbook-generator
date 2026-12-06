@@ -47,3 +47,10 @@ def test_severity_is_error_or_warning():
 def test_findings_carry_their_rule_severity():
     assert {r.severity for r in RULES} <= {"error", "warning"}
     assert next(r for r in RULES if r.code == "T001").severity == "error"
+
+
+def test_common_style_slips_are_warnings():
+    severity = {r.code: r.severity for r in RULES}
+    # Glued chords and described tempo changes are common and worth a look,
+    # but don't block a tab.
+    assert severity["T002"] == severity["T014"] == severity["T022"] == "warning"
