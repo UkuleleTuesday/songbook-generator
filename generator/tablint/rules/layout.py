@@ -23,14 +23,19 @@ LEGEND_SIZE = 12.0
 BODY_SIZES = {10.0, 11.0, 12.0}
 
 
-@rule("T007", "no-tables", guide_rule="No tables or repeat markers")
+@rule("T007", "no-tables", "Table", guide_rule="No tables or repeat markers")
 def no_tables(tab: Tab):
     """No tables: write sections out instead of boxing them."""
     if tab.has_table:
         yield 0, "", "tables (boxes around sections) aren't used: write sections out"
 
 
-@rule("T008", "untouched-formatting", guide_rule="Untouched formatting")
+@rule(
+    "T008",
+    "untouched-formatting",
+    "Untouched formatting",
+    guide_rule="Untouched formatting",
+)
 def untouched_formatting(tab: Tab):
     """The template's font family and margins never change."""
     if tab.source != "docs":
@@ -44,7 +49,7 @@ def untouched_formatting(tab: Tab):
             yield 0, key, f"{key} is {got:.1f}pt, template is {want:.1f}pt"
 
 
-@rule("T017", "fixed-sizes", guide_rule="Fixed sizes")
+@rule("T017", "fixed-sizes", "Fixed sizes", guide_rule="Fixed sizes")
 def fixed_sizes(tab: Tab):
     """Title 14pt, legend 12pt, body text 12pt (11 or 10 if needed)."""
     if tab.source != "docs":
@@ -68,7 +73,7 @@ def fixed_sizes(tab: Tab):
             )
 
 
-@rule("T009", "underline", guide_rule=None)
+@rule("T009", "underline", "Underlined chord", guide_rule=None)
 def underline(tab: Tab):
     """Underline marks a part's lyrics, never its chords.
 

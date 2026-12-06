@@ -65,7 +65,7 @@ def test_rules_lists_every_rule(clients):
     assert status == 200
     codes = [r["code"] for r in body["rules"]]
     assert codes == sorted(codes) and "T001" in codes
-    assert all(r["summary"] for r in body["rules"])
+    assert all(r["summary"] and r["title"] for r in body["rules"])
     assert {r["severity"] for r in body["rules"]} == {"error", "warning"}
 
 

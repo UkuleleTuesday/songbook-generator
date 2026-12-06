@@ -26,7 +26,7 @@ TRAILING_REPEAT_RE = re.compile(
 )
 
 
-@rule("T003", "instruction-style", guide_rule="Instruction style")
+@rule("T003", "instruction-style", "Instruction style", guide_rule="Instruction style")
 def instruction_style(tab: Tab):
     """Instructions are italic, lower-case, in square brackets."""
     legend = tab.legend_line
@@ -56,7 +56,7 @@ def instruction_style(tab: Tab):
                 )
 
 
-@rule("T013", "section-label", guide_rule=None)
+@rule("T013", "section-label", "Section label", guide_rule=None)
 def section_label(tab: Tab):
     """No section labels such as [Verse 1] or [Chorus]: a blank line separates sections."""
     for line, _, body, q in instructions(tab):
@@ -68,7 +68,9 @@ def section_label(tab: Tab):
             )
 
 
-@rule("T012", "repeat-marker", guide_rule="No tables or repeat markers")
+@rule(
+    "T012", "repeat-marker", "Repeat marker", guide_rule="No tables or repeat markers"
+)
 def repeat_marker(tab: Tab):
     """No repeat markers such as [x2] or [repeat]: write the section out."""
     for line, _, body, q in instructions(tab):
@@ -85,7 +87,13 @@ def repeat_marker(tab: Tab):
             )
 
 
-@rule("T014", "tempo-change", guide_rule="Tempo changes inline", severity="warning")
+@rule(
+    "T014",
+    "tempo-change",
+    "Tempo change",
+    guide_rule="Tempo changes inline",
+    severity="warning",
+)
 def tempo_change(tab: Tab):
     """A tempo change is better given as the new bpm inline, e.g. [100bpm].
 

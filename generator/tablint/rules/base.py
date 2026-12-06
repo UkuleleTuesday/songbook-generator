@@ -21,7 +21,8 @@ Hit = tuple[int, str, str]
 @dataclass(frozen=True)
 class Rule:
     code: str  # stable: never renumber, retire codes instead (like ruff's E501)
-    name: str
+    name: str  # slug for --select and --ignore, e.g. "chord-style"
+    title: str  # what people see, e.g. "Chord style"
     guide_rule: str | None  # title of the rule in the tabbing guide, if any
     check: Callable[[Tab], Iterable[Hit]]
     severity: str = "error"  # or "warning": flagged, but not a blocker
@@ -43,15 +44,25 @@ RULES: list[Rule] = []
 SEVERITIES = ("error", "warning")
 
 
-def rule(code: str, name: str, guide_rule: str | None = None, severity: str = "error"):
-    """Register the decorated function as a lint rule."""
+def rule(
+    code: str,
+    name: str,
+    title: str,
+    guide_rule: str | None = None,
+    severity: str = "error",
+):
+    """Register the decorated function as a lint rule.
+
+    *title* is what the report shows. Several rules can enforce one guide
+    rule (T001 and T018 both enforce "Chord style"), so each has its own.
+    """
     if severity not in SEVERITIES:
         raise ValueError(f"severity must be one of {SEVERITIES}, not {severity!r}")
 
     def register(check: Callable[[Tab], Iterable[Hit]]) -> Rule:
         if any(r.code == code or r.name == name for r in RULES):
             raise ValueError(f"duplicate rule {code} {name}")
-        registered = Rule(code, name, guide_rule, check, severity)
+        registered = Rule(code, name, title, guide_rule, check, severity)
         RULES.append(registered)
         return registered
 
