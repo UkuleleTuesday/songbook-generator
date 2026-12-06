@@ -731,6 +731,53 @@ body {
   background: #e8f5e9;
 }
 
+/* Errors red, warnings orange, everywhere in the report. */
+.lint-summary--errors {
+  background: #ffebee;
+}
+
+.lint-summary--errors > .material-icons {
+  color: #d32f2f;
+}
+
+.lint-summary--warnings {
+  background: #fff3e0;
+}
+
+.lint-summary--warnings > .material-icons {
+  color: #ef6c00;
+}
+
+.lint-finding--warning .lint-quote {
+  border-left-color: #ef6c00;
+}
+
+.lint-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 2px 0 6px;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.lint-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lint-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #d32f2f;
+}
+
+.lint-legend-swatch--warning {
+  background: #ef6c00;
+}
+
 .lint-summary--clean > .material-icons {
   color: #2e7d32;
 }
@@ -812,7 +859,7 @@ body {
   padding: 1px 6px;
   margin-right: 6px;
   border-radius: 3px;
-  background: #3f51b5;
+  background: #d32f2f;
   color: #fff;
   cursor: help;
   vertical-align: 1px;
@@ -873,7 +920,7 @@ body {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #3f51b5;
+  background: #d32f2f;
 }
 
 .lint-rule-row--warning .lint-rule-bar span {
@@ -968,7 +1015,7 @@ body {
   min-width: 1.6em;
   padding: 1px 7px;
   border-radius: 10px;
-  background: #ff4081;
+  background: #d32f2f;
   color: #fff;
   font-size: 0.8rem;
   font-weight: 500;
@@ -1010,7 +1057,7 @@ body {
   display: block;
   margin-top: 4px;
   padding: 4px 8px;
-  border-left: 3px solid #ff4081;
+  border-left: 3px solid #d32f2f;
   background: #fafafa;
   font-family: 'Roboto Mono', Menlo, Consolas, monospace;
   font-size: 0.8rem;
