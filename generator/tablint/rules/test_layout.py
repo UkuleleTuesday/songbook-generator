@@ -82,9 +82,9 @@ def test_underlined_chord_is_incorrect():
     assert messages(underline(t)) == ["chord (G) is underlined: only lyrics are"]
 
 
-def test_underlined_comma_is_incorrect():
+def test_underlined_punctuation_is_fine():
     t = docs_tab(run("stay stay stay,", underline=True), run(" la"))
-    assert messages(underline(t)) == ["',' is underlined: only lyrics are"]
+    assert messages(underline(t)) == []
 
 
 def test_underline_checked_on_docs_only():
