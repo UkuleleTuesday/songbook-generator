@@ -8,11 +8,12 @@ from googleapiclient.errors import HttpError
 from ..tablint import drive as tabs
 from ..tablint.inventory import Inventory, markdown
 from ..tablint.model import from_docs_json
-from ..tablint.report import json_report, rule_counts, text_lines
+from ..tablint.report import count_line, errors, json_report, rule_counts, text_lines
 from ..tablint.rules import select_rules
 from .utils import _resolve_file_id
 
-# Exit codes: 0 clean, 1 issues found, 2 tab not found, ambiguous or unreadable.
+# Exit codes: 0 clean or only warnings, 1 errors found, 2 tab not found,
+# ambiguous or unreadable.
 EXIT_NOT_FOUND = 2
 
 
@@ -64,7 +65,8 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, igno
 
     TAB is a Drive file ID or (part of) the tab's name; quotes around a name
     are optional. Use --edition instead to lint every song in an edition.
-    Exits 1 if anything is found, 2 if a tab can't be found or read, or the
+    Exits 1 if an error is found (warnings alone exit 0), 2 if a tab can't be
+    found or read, or the
     name matches more than one tab.
     """
     if bool(tab) == bool(edition):
@@ -124,11 +126,12 @@ def lint_tab(ctx, tab, edition, folders, output_format, statistics, select, igno
         click.echo(f.name)
         for line in text_lines(findings, statistics):
             click.echo(line)
-        click.echo(f"{len(findings)} issue(s) found.")
+        click.echo(count_line(findings))
 
     if unreadable:
         ctx.exit(EXIT_NOT_FOUND)
-    if any(findings for _, findings in results):
+    # Warnings are reported but, unlike errors, don't fail the run.
+    if any(errors(findings) for _, findings in results):
         ctx.exit(1)
 
 
@@ -156,9 +159,7 @@ def _echo_edition(results, statistics):
                 for line in text_lines(findings):
                     click.echo(line)
     dirty = sum(1 for _, findings in results if findings)
-    click.echo(
-        f"{len(all_findings)} issue(s) found in {dirty} of {len(results)} tab(s)."
-    )
+    click.echo(count_line(all_findings, f" in {dirty} of {len(results)} tab(s)"))
 
 
 @click.command("chord-spellings")

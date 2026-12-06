@@ -256,7 +256,9 @@ Start it from the Actions tab (Lint Tabs → Run workflow) with a tab name, a
 Drive id or an edition; results are in the run's summary. It also lints the
 current edition on every pull request that changes the linter.
 
-Exit codes: 0 clean, 1 issues found, 2 tab not found or ambiguous.
+Exit codes: 0 clean (or warnings only), 1 errors found, 2 tab not found or
+ambiguous. Most rules are errors; a few are warnings (worth a look, not a
+blocker), marked `warning:` in the output.
 
 Each rule has a stable code (`T001`…) and a name, and enforces one rule of the
 tabbing guide. Pick rules with `--select` / `--ignore` (codes or names,

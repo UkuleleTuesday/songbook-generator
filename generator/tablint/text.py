@@ -19,7 +19,8 @@ _EXT = r"(?:\d{1,2})?(?:(?:sus|add|maj|Maj|b|#|♭|♯|\+|-|no)\d{1,2}|sus)*"
 CHORD_NAME = rf"{_ROOT}{_QUALITY}{_EXT}(?:/{_ROOT})?"
 # One chord, or a strum pattern of chords in one bracket as approved tabs write
 # it: (C↓), (Ab↓↓↓↓), (Dm↓↓C↓).
-CHORD_BODY_RE = re.compile(rf"^(?:(?:{CHORD_NAME}↓*)+|X|N/C)$")
+# X↓↓↓ (muted strums) is read as a chord so chord rules check it; T022 flags it.
+CHORD_BODY_RE = re.compile(rf"^(?:(?:{CHORD_NAME}↓*)+|X↓*|N/C)$")
 CHORD_NAME_RE = re.compile(CHORD_NAME)
 PAREN_RE = re.compile(r"\(([^()\n]{1,12})\)")
 BRACKET_RE = re.compile(r"\[([^\[\]\n]*)\]")
@@ -51,7 +52,7 @@ def is_chord(body: str) -> bool:
 
 def chord_names(body: str) -> list[str]:
     """The chord names in one ``(...)`` body: ``Dm↓↓C↓`` is Dm and C."""
-    if body.strip() in ("X", "N/C"):
+    if re.fullmatch(r"\s*(?:X↓*|N/C)\s*", body):
         return []
     return [
         name

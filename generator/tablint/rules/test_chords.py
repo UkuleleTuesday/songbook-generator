@@ -10,6 +10,7 @@ from .chords import (
     chord_style,
     major_seventh_spelling,
     malformed_chord,
+    muted_strum_run,
     no_slash_chords,
     special_chord_notation,
 )
@@ -207,3 +208,24 @@ def test_chord_spelling_correct():
 
 def test_chord_spelling_leaves_major_sevenths_to_their_own_rule():
     assert chord_spelling(tab("**(Cmaj7)** **(AM7)**")) == []
+
+
+def test_muted_strum_run_is_a_warning():
+    findings = lint(tab("**(X↓↓↓)** **(C)**"))
+
+    assert [(f.code, f.severity, f.message) for f in findings] == [
+        (
+            "T022",
+            "warning",
+            "(X↓↓↓) isn't guide notation: write one (X) per chuck, (X)(X)(X)",
+        )
+    ]
+
+
+def test_muted_strum_run_correct():
+    assert muted_strum_run(tab("**(X)(X)(X)** **(C↓)** **(N/C)**")) == []
+
+
+def test_muted_strum_run_is_checked_as_a_chord():
+    # Read as a chord, so chord style applies: this one isn't bold.
+    assert "T001" in [f.code for f in lint(tab("(X↓↓) here"))]

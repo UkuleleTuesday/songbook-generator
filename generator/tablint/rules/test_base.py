@@ -6,6 +6,7 @@ import pytest
 
 from ..testing import tab
 from . import RULES, lint, select_rules
+from .base import rule
 from .chords import chord_style
 
 
@@ -36,3 +37,13 @@ def test_select_and_ignore_by_code_or_name(key):
 def test_unknown_rules_are_refused():
     with pytest.raises(ValueError, match="T999, nope"):
         select_rules(select={"T999"}, ignore={"nope"})
+
+
+def test_severity_is_error_or_warning():
+    with pytest.raises(ValueError, match="severity"):
+        rule("T999", "nope", severity="fatal")
+
+
+def test_findings_carry_their_rule_severity():
+    assert {r.severity for r in RULES} <= {"error", "warning"}
+    assert next(r for r in RULES if r.code == "T001").severity == "error"

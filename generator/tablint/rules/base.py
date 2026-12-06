@@ -24,10 +24,11 @@ class Rule:
     name: str
     guide_rule: str | None  # title of the rule in the tabbing guide, if any
     check: Callable[[Tab], Iterable[Hit]]
+    severity: str = "error"  # or "warning": flagged, but not a blocker
 
     def __call__(self, tab: Tab) -> list[Finding]:
         return [
-            Finding(self.code, self.name, line, quote, message)
+            Finding(self.code, self.name, line, quote, message, self.severity)
             for line, quote, message in self.check(tab)
         ]
 
@@ -39,13 +40,18 @@ class Rule:
 RULES: list[Rule] = []
 
 
-def rule(code: str, name: str, guide_rule: str | None = None):
+SEVERITIES = ("error", "warning")
+
+
+def rule(code: str, name: str, guide_rule: str | None = None, severity: str = "error"):
     """Register the decorated function as a lint rule."""
+    if severity not in SEVERITIES:
+        raise ValueError(f"severity must be one of {SEVERITIES}, not {severity!r}")
 
     def register(check: Callable[[Tab], Iterable[Hit]]) -> Rule:
         if any(r.code == code or r.name == name for r in RULES):
             raise ValueError(f"duplicate rule {code} {name}")
-        registered = Rule(code, name, guide_rule, check)
+        registered = Rule(code, name, guide_rule, check, severity)
         RULES.append(registered)
         return registered
 

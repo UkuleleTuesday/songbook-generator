@@ -222,3 +222,23 @@ def chord_spelling(tab: Tab):
                         quote(text, start, end),
                         f"write ({_maj7(fixed)}), not ({name}): {'; '.join(reasons)}",
                     )
+
+
+@rule("T022", "muted-strum-run", severity="warning")
+def muted_strum_run(tab: Tab):
+    """A run of muted strums is one (X) per chuck: ``(X)(X)(X)``, not ``(X↓↓↓)``.
+
+    The guide has (X) for a muted chuck and (C↓) for a single strum, but not
+    the two combined. A warning, not a blocker: the meaning is clear.
+    """
+    for line in tab.body_lines:
+        text = line.text
+        for start, end, body in chord_spans(text):
+            strums = body.strip().count("↓")
+            if body.strip().startswith("X") and strums:
+                yield (
+                    line.number,
+                    quote(text, start, end),
+                    f"({body.strip()}) isn't guide notation: write one (X) per "
+                    f"chuck, {'(X)' * strums}",
+                )

@@ -133,10 +133,8 @@ def _titled(document, name):
 def _mock_edition(mocker, documents):
     """An edition whose songs are the given {name: document}, plus a PDF."""
     _, docs = _mock_services(mocker, None)
-    docs.documents.return_value.get.side_effect = lambda documentId, **kw: (
-        mocker.Mock(
-            execute=mocker.Mock(return_value=_titled(documents[documentId], documentId))
-        )
+    docs.documents.return_value.get.side_effect = lambda documentId, **kw: mocker.Mock(
+        execute=mocker.Mock(return_value=_titled(documents[documentId], documentId))
     )
     mocker.patch("generator.worker.pdf._song_source_for")
     collect = mocker.patch(
@@ -247,3 +245,33 @@ def test_chord_spellings_reports_every_tab(runner, mocker):
     assert result.stdout.startswith("## Chord spellings: ")
     assert "in 2 tabs." in result.stdout
     assert "| `C` |" in result.stdout
+
+
+def _warning_only_doc():
+    doc = _template_like()
+    doc["body"]["content"].append(
+        {"paragraph": {"elements": [_run("(X↓↓)\n", bold=True)]}}
+    )
+    return doc
+
+
+def test_warnings_alone_exit_0(runner, mocker):
+    _mock_services(mocker, _warning_only_doc())
+
+    result = runner.invoke(cli, ["lint", DOC_ID])
+
+    assert result.exit_code == 0, result.output
+    assert "T022 muted-strum-run" in result.output
+    assert "warning: (X↓↓)" in result.output
+    assert "1 issue(s) found. 1 of them are warnings, not blockers." in result.output
+
+
+def test_json_reports_severity(runner, mocker):
+    _mock_services(mocker, _warning_only_doc())
+
+    result = runner.invoke(cli, ["lint", DOC_ID, "--format", "json"])
+
+    report = json.loads(result.stdout)
+    assert report["count"] == 1 and report["errors"] == 0
+    assert report["findings"][0]["severity"] == "warning"
+    assert report["statistics"]["T022"]["severity"] == "warning"

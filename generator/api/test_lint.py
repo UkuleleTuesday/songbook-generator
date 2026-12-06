@@ -66,6 +66,7 @@ def test_rules_lists_every_rule(clients):
     codes = [r["code"] for r in body["rules"]]
     assert codes == sorted(codes) and "T001" in codes
     assert all(r["summary"] for r in body["rules"])
+    assert {r["severity"] for r in body["rules"]} == {"error", "warning"}
 
 
 def test_tab_returns_report(clients):

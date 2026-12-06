@@ -86,6 +86,8 @@ class Finding:
     line: int  # 1-based among non-empty lines; 0 for the whole document
     quote: str
     message: str
+    # "error" breaks a rule; "warning" is worth a look but not a blocker.
+    severity: str = "error"
 
 
 def _number(lines: list[Line]) -> list[Line]:

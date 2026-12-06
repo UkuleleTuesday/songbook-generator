@@ -61,6 +61,7 @@ def handle_rules(headers):
             "code": r.code,
             "name": r.name,
             "guide_rule": r.guide_rule,
+            "severity": r.severity,
             "summary": r.summary,
         }
         for r in RULES
