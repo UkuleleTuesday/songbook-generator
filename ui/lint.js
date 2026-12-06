@@ -17,7 +17,12 @@
   const $ = (id) => document.getElementById(id);
   let rules = {};            // code -> {code, name, guide_rule, summary}
   let rulesLoaded = null;
-  let run = null;            // the current run, see newRun()
+  // One run per scope, so switching between "One tab" and "Whole songbook"
+  // shows each its own report, and Run again re-runs what's on screen.
+  const runs = { tab: null, edition: null };
+  let scope = 'tab';
+  const current = () => runs[scope];
+  const visible = (r) => r === runs[r.kind] && r.kind === scope;
 
   // --- small DOM helpers (text only: reports quote document text) ---------
 
@@ -71,10 +76,20 @@
 
   // --- scope toggle and edition picker ------------------------------------
 
-  function setScope(scope) {
+  function setScope(next) {
+    scope = next;
     document.querySelector(`input[name="lint_scope"][value="${scope}"]`).checked = true;
     $('lint-tab-form').hidden = scope !== 'tab';
     $('lint-edition-form').hidden = scope !== 'edition';
+    $('lint-matches').hidden = true;
+    showError((current() && current().error) || '');
+    // Bring back this scope's report, and its progress if it's still running.
+    const r = current();
+    setBusy(!!r && !r.done);
+    if (r && !r.done && r.progress) showProgress(...r.progress);
+    else hideProgress();
+    renderReport();
+    history.replaceState(null, '', r ? `#lint/${r.hash}` : '#lint');
   }
 
   function fillEditions(editions) {
@@ -121,11 +136,15 @@
 
   // --- runs -----------------------------------------------------------------
 
-  function newRun(kind, title) {
-    if (run) run.controller.abort();
-    run = {
+  function newRun(kind, title, hash) {
+    if (runs[kind]) runs[kind].controller.abort();
+    if (scope !== kind) setScope(kind);
+    const run = {
       kind,                  // 'tab' or 'edition'
       title,
+      hash,                  // the deep link: tab/<id> or edition/<id>
+      progress: null,        // [done, total, text], to restore on scope switch
+      error: '',             // why the run stopped, to restore on scope switch
       tabs: [],              // [{id, name, url}] in songbook order
       results: new Map(),    // id -> {report} or {error}
       controller: new AbortController(),
@@ -134,6 +153,8 @@
       sort: 'issues',
       done: false,
     };
+    runs[kind] = run;
+    setHash(hash);
     showError('');
     $('lint-matches').hidden = true;
     $('lint-report').replaceChildren();
@@ -141,9 +162,21 @@
     return run;
   }
 
+  // Progress of run r, shown only while its scope is on screen.
+  function progress(r, done, total, text) {
+    r.progress = [done, total, text];
+    if (visible(r)) showProgress(done, total, text);
+  }
+
+  function runError(r, message) {
+    r.error = message;
+    if (visible(r)) showError(message);
+  }
+
   function finishRun(r) {
-    if (r !== run) return;
+    if (r !== runs[r.kind]) return;
     r.done = true;
+    if (!visible(r)) return;
     setBusy(false);
     hideProgress();
     renderReport();
@@ -153,7 +186,7 @@
     let next = 0;
     let finished = 0;
     const total = r.tabs.length;
-    showProgress(0, total, `Linting ${plural(total, 'tab')}…`);
+    progress(r, 0, total, `Linting ${plural(total, 'tab')}…`);
     const worker = async () => {
       while (next < total && !r.controller.signal.aborted) {
         const tab = r.tabs[next++];
@@ -166,30 +199,29 @@
           r.results.set(tab.id, { error: err.message });
         }
         finished++;
-        if (r !== run) return;
-        showProgress(finished, total, `Linted ${finished} of ${total} — ${tab.name}`);
-        renderReport();
+        if (r !== runs[r.kind]) return;
+        progress(r, finished, total, `Linted ${finished} of ${total} — ${tab.name}`);
+        if (visible(r)) renderReport();
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
   }
 
   async function lintOneTab(tab) {
-    const r = newRun('tab', tab.name);
+    const r = newRun('tab', tab.name, `tab/${tab.id}`);
     r.tabs = [tab];
     r.open.add(tab.id);
-    setHash(`tab/${tab.id}`);
     await loadRules();
     await lintTabs(r);
     finishRun(r);
   }
 
   async function lintEdition(editionId) {
-    const select = $('lint-edition-select');
-    const label = select.selectedOptions[0] ? select.selectedOptions[0].textContent : editionId;
-    const r = newRun('edition', label);
-    setHash(`edition/${editionId}`);
-    showProgress(0, 0, `Finding the songs in ${label}…`);
+    const option = [...$('lint-edition-select').options].find((o) => o.value === editionId);
+    const label = option ? option.textContent : editionId;
+    const r = newRun('edition', label, `edition/${editionId}`);
+    r.editionId = editionId;
+    progress(r, 0, 0, `Finding the songs in ${label}…`);
     try {
       const [body] = await Promise.all([
         getJson(`/lint/edition?id=${encodeURIComponent(editionId)}`, r.controller.signal),
@@ -198,13 +230,13 @@
       r.title = body.edition.title || label;
       r.tabs = body.tabs;
     } catch (err) {
-      if (err.name !== 'AbortError') showError(`Could not list the songs: ${err.message}`);
-      setBusy(false);
-      hideProgress();
+      if (err.name !== 'AbortError') runError(r, `Could not list the songs: ${err.message}`);
+      r.done = true;
+      if (visible(r)) { setBusy(false); hideProgress(); }
       return;
     }
     if (!r.tabs.length) {
-      showError(`${r.title} has no Google Docs songs to lint.`);
+      runError(r, `${r.title} has no Google Docs songs to lint.`);
       finishRun(r);
       return;
     }
@@ -224,8 +256,11 @@
     showError('');
     setBusy(true);
     showProgress(0, 0, `Searching for “${text}”…`);
+    // The search isn't a run: if the scope changed meanwhile, drop it.
+    const stillHere = () => scope === 'tab';
     try {
       const body = await getJson(`/lint/search?q=${encodeURIComponent(text)}`);
+      if (!stillHere()) return;
       hideProgress();
       setBusy(false);
       if (body.tabs.length === 1) {
@@ -236,6 +271,7 @@
         showMatches(body.tabs);
       }
     } catch (err) {
+      if (!stillHere()) return;
       hideProgress();
       setBusy(false);
       showError(`Search failed: ${err.message}`);
@@ -283,8 +319,11 @@
   }
 
   function renderReport() {
-    const r = run;
-    if (!r) return;
+    const r = current();
+    if (!r) {
+      $('lint-report').replaceChildren();
+      return;
+    }
     const t = tally(r);
     const root = $('lint-report');
     const parts = [renderSummary(r, t)];
@@ -491,7 +530,7 @@
 
   async function copyMarkdown(button) {
     try {
-      await navigator.clipboard.writeText(toMarkdown(run));
+      await navigator.clipboard.writeText(toMarkdown(current()));
       flash(button, 'Copied');
     } catch (_) {
       flash(button, 'Copy failed');
@@ -504,7 +543,7 @@
     const url = location.href;
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       try {
-        await navigator.share({ title: `Lint: ${run.title}`, url });
+        await navigator.share({ title: `Lint: ${current().title}`, url });
         return;
       } catch (err) {
         if (err.name === 'AbortError') return;
@@ -518,10 +557,13 @@
     }
   }
 
+  // Re-runs the report on screen: the same tab, or the same songbook even if
+  // the picker has changed since.
   function rerun() {
-    if (!run) return;
-    if (run.kind === 'tab') lintOneTab(run.tabs[0]);
-    else lintEdition($('lint-edition-select').value);
+    const r = current();
+    if (!r) return;
+    if (r.kind === 'tab') lintOneTab(r.tabs[0]);
+    else lintEdition(r.editionId);
   }
 
   function setHash(path) {
@@ -569,9 +611,10 @@
       if (id) lintEdition(id);
     });
     $('lint-progress').querySelector('.lint-cancel-btn').addEventListener('click', () => {
-      if (!run) return;
-      run.controller.abort();
-      finishRun(run);
+      const r = current();
+      if (!r) return;
+      r.controller.abort();
+      finishRun(r);
     });
     $('lint-tab').addEventListener('click', () => {
       document.querySelector('.mdl-card').classList.add('mdl-card--wide');
