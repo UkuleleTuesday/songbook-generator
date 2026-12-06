@@ -2,9 +2,9 @@
 
 import pytest
 
-from ..testing import codes, tab
+from ..testing import codes, messages, tab
 from . import lint
-from .instructions import instruction_style
+from .instructions import instruction_style, tempo_change
 
 
 @pytest.mark.parametrize(
@@ -50,3 +50,9 @@ def test_instruction_incorrect(line, code):
 
 def test_section_labels_and_repeats_are_not_also_style_issues():
     assert instruction_style(tab("\\[Chorus\\]", "\\[X2\\]")) == []
+
+
+def test_described_tempo_change_suggests_a_bpm():
+    assert messages(tempo_change(tab("[free tempo] la la"))) == [
+        "[free tempo]: prefer annotating a bpm change, e.g. [100bpm]"
+    ]

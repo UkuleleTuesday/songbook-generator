@@ -55,7 +55,12 @@ def special_chord_notation(tab: Tab):
                 )
 
 
-@rule("T002", "chord-glued-to-word-end", guide_rule="No glued chords")
+@rule(
+    "T002",
+    "chord-glued-to-word-end",
+    guide_rule="No glued chords",
+    severity="warning",
+)
 def chord_glued_to_word_end(tab: Tab):
     """A chord at the end of a word has a space before it: ``in the (F) song``.
 
