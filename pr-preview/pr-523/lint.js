@@ -258,6 +258,7 @@
   function tally(r) {
     const perRule = new Map();
     let issues = 0;
+    let warnings = 0;
     let dirty = 0;
     let linted = 0;
     const failed = [];
@@ -269,11 +270,16 @@
       const { report } = result;
       if (report.count) dirty++;
       issues += report.count;
+      warnings += report.count - (report.errors ?? report.count);
       for (const [code, s] of Object.entries(report.statistics)) {
-        perRule.set(code, { rule: s.rule, count: (perRule.has(code) ? perRule.get(code).count : 0) + s.count });
+        perRule.set(code, {
+          rule: s.rule,
+          severity: s.severity || 'error',
+          count: (perRule.has(code) ? perRule.get(code).count : 0) + s.count,
+        });
       }
     }
-    return { perRule, issues, dirty, linted, failed };
+    return { perRule, issues, warnings, dirty, linted, failed };
   }
 
   function renderReport() {
@@ -302,10 +308,14 @@
       headline = el('div', { class: 'lint-summary-title', text: r.title });
     }
     let line;
+    // "3 issues, 1 of them a warning": warnings are worth a look, not blockers.
+    let ofWhich = '';
+    if (t.warnings === t.issues && t.issues) ofWhich = t.issues === 1 ? ', a warning' : ', all warnings';
+    else if (t.warnings) ofWhich = `, ${t.warnings} of them ${t.warnings === 1 ? 'a warning' : 'warnings'}`;
     if (r.kind === 'tab') {
-      line = t.linted ? (t.issues ? plural(t.issues, 'issue') : 'No issues') : '';
+      line = t.linted ? (t.issues ? plural(t.issues, 'issue') + ofWhich : 'No issues') : '';
     } else {
-      line = `${plural(t.issues, 'issue')} in ${t.dirty} of ${plural(t.linted, 'tab')}` +
+      line = `${plural(t.issues, 'issue')}${ofWhich}${ofWhich ? ',' : ''} in ${t.dirty} of ${plural(t.linted, 'tab')}` +
         (r.done ? '' : ` (${t.linted + t.failed.length} of ${r.tabs.length} checked)`);
     }
     const actions = el('div', { class: 'lint-summary-actions' },
@@ -325,10 +335,20 @@
       actions);
   }
 
-  function ruleTitle(code) {
+  function ruleTitle(code, severity) {
     const rule = rules[code];
-    if (!rule) return code;
-    return `${rule.summary}${rule.guide_rule ? `\nGuide rule: ${rule.guide_rule}` : ''}`;
+    const warning = severity === 'warning' ? 'Warning: worth a look, not a blocker.\n' : '';
+    if (!rule) return warning + code;
+    return `${warning}${rule.summary}${rule.guide_rule ? `\nGuide rule: ${rule.guide_rule}` : ''}`;
+  }
+
+  // A rule's code as a badge: indigo for errors, amber for warnings.
+  function codeChip(code, severity) {
+    return el('span', {
+      class: `lint-code${severity === 'warning' ? ' lint-code--warning' : ''}`,
+      title: ruleTitle(code, severity),
+      text: code,
+    });
   }
 
   function renderRuleBar(r, t) {
@@ -336,13 +356,13 @@
     const max = entries[0][1].count;
     return el('div', { class: 'lint-rules' },
       el('span', { class: 'editions-section-label', text: r.filter ? 'Showing one rule — click it again to show all' : 'Issues per rule — click one to filter' }),
-      entries.map(([code, { rule, count }]) => el('button', {
+      entries.map(([code, { rule, count, severity }]) => el('button', {
         type: 'button',
-        class: `lint-rule-row${r.filter === code ? ' is-selected' : ''}${r.filter && r.filter !== code ? ' is-dimmed' : ''}`,
-        title: ruleTitle(code),
+        class: `lint-rule-row${r.filter === code ? ' is-selected' : ''}${r.filter && r.filter !== code ? ' is-dimmed' : ''}${severity === 'warning' ? ' lint-rule-row--warning' : ''}`,
+        title: ruleTitle(code, severity),
         onclick: () => { r.filter = r.filter === code ? null : code; renderReport(); },
       },
-      el('span', { class: 'lint-code', text: code }),
+      codeChip(code, severity),
       el('span', { class: 'lint-rule-name', text: (rules[code] && rules[code].guide_rule) || rule }),
       el('span', { class: 'lint-rule-bar' }, el('span', { style: `width:${Math.max(4, (count / max) * 100)}%` })),
       el('span', { class: 'lint-rule-count', text: count }))));
@@ -398,7 +418,10 @@
     const details = el('details', { class: 'lint-tab', open: r.open.has(tab.id) },
       el('summary', {},
         el('span', { class: 'lint-tab-name', text: tab.name }),
-        el('span', { class: 'lint-tab-count', text: findings.length })),
+        el('span', {
+          class: `lint-tab-count${findings.every((f) => f.severity === 'warning') ? ' lint-tab-count--warning' : ''}`,
+          text: findings.length,
+        })),
       el('ol', { class: 'lint-findings' }, findings.map(renderFinding)),
       el('a', { class: 'lint-open-link', href: tab.url, target: '_blank', rel: 'noopener noreferrer' },
         icon('open_in_new'), 'Open in Google Docs'));
@@ -418,7 +441,7 @@
       el('span', { class: 'lint-line', text: f.line ? `line ${f.line}` : 'whole tab' }),
       el('div', { class: 'lint-finding-body' },
         el('div', { class: 'lint-message' },
-          el('span', { class: 'lint-code', title: ruleTitle(f.code), text: f.code }),
+          codeChip(f.code, f.severity),
           f.message),
         f.quote ? el('code', { class: 'lint-quote', text: f.quote }) : null));
   }
@@ -446,7 +469,8 @@
       out.push(`### [${report.tab.name}](${report.tab.url})`, '');
       for (const f of report.findings) {
         const where = f.line ? `line ${f.line}` : 'whole tab';
-        out.push(`- ${where} · \`${f.code}\` ${f.message}${f.quote ? ` — “${f.quote}”` : ''}`);
+        const level = f.severity === 'warning' ? ' (warning)' : '';
+        out.push(`- ${where} · \`${f.code}\`${level} ${f.message}${f.quote ? ` — “${f.quote}”` : ''}`);
       }
       out.push('');
     }

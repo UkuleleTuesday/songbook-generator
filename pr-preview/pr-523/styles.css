@@ -818,6 +818,10 @@ body {
   vertical-align: 1px;
 }
 
+.lint-code--warning {
+  background: #ef6c00;
+}
+
 /* Issues per rule */
 
 .lint-rules {
@@ -870,6 +874,10 @@ body {
   height: 100%;
   border-radius: 4px;
   background: #3f51b5;
+}
+
+.lint-rule-row--warning .lint-rule-bar span {
+  background: #ef6c00;
 }
 
 .lint-rule-count {
@@ -965,6 +973,10 @@ body {
   font-size: 0.8rem;
   font-weight: 500;
   text-align: center;
+}
+
+.lint-tab-count--warning {
+  background: #ef6c00;
 }
 
 .lint-findings {
