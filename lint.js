@@ -365,7 +365,11 @@
           icon('content_copy'), 'Copy as Markdown')
         : null,
       r.done ? el('button', { type: 'button', class: 'lint-small-btn', onclick: rerun }, icon('refresh'), 'Run again') : null);
-    return el('div', { class: `lint-summary${clean ? ' lint-summary--clean' : ''}` },
+    let tone = '';
+    if (clean) tone = ' lint-summary--clean';
+    else if (t.issues > t.warnings) tone = ' lint-summary--errors';
+    else if (t.issues) tone = ' lint-summary--warnings';
+    return el('div', { class: `lint-summary${tone}` },
       icon(clean ? 'check_circle' : (t.issues ? 'rule' : 'hourglass_empty')),
       el('div', { class: 'lint-summary-body' },
         headline,
@@ -395,6 +399,9 @@
     const max = entries[0][1].count;
     return el('div', { class: 'lint-rules' },
       el('span', { class: 'editions-section-label', text: r.filter ? 'Showing one rule — click it again to show all' : 'Issues per rule — click one to filter' }),
+      el('div', { class: 'lint-legend' },
+        el('span', { class: 'lint-legend-item' }, el('span', { class: 'lint-legend-swatch' }), 'Error: must fix'),
+        el('span', { class: 'lint-legend-item' }, el('span', { class: 'lint-legend-swatch lint-legend-swatch--warning' }), 'Warning: worth a look, not a blocker')),
       entries.map(([code, { rule, count, severity }]) => el('button', {
         type: 'button',
         class: `lint-rule-row${r.filter === code ? ' is-selected' : ''}${r.filter && r.filter !== code ? ' is-dimmed' : ''}${severity === 'warning' ? ' lint-rule-row--warning' : ''}`,
@@ -476,7 +483,7 @@
   }
 
   function renderFinding(f) {
-    return el('li', { class: 'lint-finding' },
+    return el('li', { class: `lint-finding${f.severity === 'warning' ? ' lint-finding--warning' : ''}` },
       el('span', { class: 'lint-line', text: f.line ? `line ${f.line}` : 'whole tab' }),
       el('div', { class: 'lint-finding-body' },
         el('div', { class: 'lint-message' },
