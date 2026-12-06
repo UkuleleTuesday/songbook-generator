@@ -125,13 +125,18 @@ def no_slash_chords(tab: Tab):
                     )
 
 
-# The major quality written any way but "Maj": Cmaj7, CM7, Cmaj9.
-_OTHER_MAJOR_RE = re.compile(r"(?<=[A-G#b♯♭])(?:maj|M)(?=\d)")
+# The major quality written any way but "Maj": Cmaj7, CM7, Cmaj9, CΔ7, CΔ.
+_OTHER_MAJOR_RE = re.compile(r"(?<=[A-G#b♯♭])(?:maj|M|Δ)(?=\d)")
+
+
+def _maj7(name: str) -> str:
+    """*name* with its major seventh (or ninth...) written Maj."""
+    return _OTHER_MAJOR_RE.sub("Maj", name).replace("Δ", "Maj7")
 
 
 @rule("T020", "major-seventh-spelling")
 def major_seventh_spelling(tab: Tab):
-    """Major sevenths are written Maj7: ``(CMaj7)``, not ``(Cmaj7)`` or ``(CM7)``.
+    """Major sevenths are written Maj7: ``(CMaj7)``, not ``(Cmaj7)``, ``(CM7)`` or ``(CΔ)``.
 
     Not in the guide yet; Maj7 is what most tabs use.
     """
@@ -139,10 +144,81 @@ def major_seventh_spelling(tab: Tab):
         text = line.text
         for start, end, body in chord_spans(text):
             for name in chord_names(body):
-                fixed = _OTHER_MAJOR_RE.sub("Maj", name)
+                fixed = _maj7(name)
                 if fixed != name:
                     yield (
                         line.number,
                         quote(text, start, end),
                         f"write major sevenths as Maj7: ({fixed}), not ({name})",
+                    )
+
+
+# Notes written with an accidental that lands on a natural note.
+_NATURAL_FOR = {"Cb": "B", "Fb": "E", "E#": "F", "B#": "C"}
+_NOTE_RE = re.compile(r"^([A-G][#b]?)(.*)$")
+# A quality written right after the root, and its conventional spelling.
+_QUALITIES = [
+    ("min", "m", "m for minor"),
+    ("-", "m", "m for minor"),
+    ("°", "dim", "dim for diminished"),
+    ("ø7", "m7b5", "m7b5 for half-diminished"),
+    ("ø", "m7b5", "m7b5 for half-diminished"),
+    ("+", "aug", "aug for augmented"),
+]
+
+
+def conventional_spelling(name: str) -> tuple[str, list[str]]:
+    """*name* spelled the way the tabs spell chords, and what changed.
+
+    Major sevenths are left to T020.
+    """
+    reasons: list[str] = []
+    if "♭" in name or "♯" in name:
+        name = name.replace("♭", "b").replace("♯", "#")
+        reasons.append("b and # for flats and sharps")
+    chord, slash, bass = name.partition("/")
+    m = _NOTE_RE.match(chord)
+    if not m:
+        return name, reasons
+    root, rest = m.groups()
+    if root in _NATURAL_FOR or bass in _NATURAL_FOR:
+        reasons.append("B, E, F or C rather than Cb, Fb, E# or B#")
+        root = _NATURAL_FOR.get(root, root)
+        bass = _NATURAL_FOR.get(bass, bass)
+    for written, conventional, reason in _QUALITIES:
+        if rest.startswith(written):
+            rest = conventional + rest[len(written) :]
+            reasons.append(reason)
+            break
+    if rest in ("M", "maj", "Maj"):
+        rest = ""
+        reasons.append("no M or Maj on a major chord")
+    if re.search(r"sus(?!\d)", rest):
+        rest = re.sub(r"sus(?!\d)", "sus4", rest)
+        reasons.append("sus4, not sus")
+    if "add2" in rest:
+        rest = rest.replace("add2", "add9")
+        reasons.append("add9, not add2")
+    return root + rest + slash + bass, reasons
+
+
+@rule("T021", "chord-spelling")
+def chord_spelling(tab: Tab):
+    """Chord names follow the tabs' conventions: ``(Bbm7)``, ``(Bdim)``, ``(Csus4)``.
+
+    b and # (not ♭ ♯), m for minor (not min or -), dim and aug (not ° or
+    +), m7b5 (not ø), sus4 (not a bare sus), add9 (not add2), no M or Maj on
+    a plain major chord, and B, E, F, C rather than Cb, Fb, E#, B#. Not in
+    the guide yet: every tab already follows these.
+    """
+    for line in tab.body_lines:
+        text = line.text
+        for start, end, body in chord_spans(text):
+            for name in chord_names(body):
+                fixed, reasons = conventional_spelling(name)
+                if reasons:
+                    yield (
+                        line.number,
+                        quote(text, start, end),
+                        f"write ({_maj7(fixed)}), not ({name}): {'; '.join(reasons)}",
                     )

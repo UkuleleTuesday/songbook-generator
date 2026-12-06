@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 # extension soup (m7b5, 7sus4, add9, maj7, 6, aug, dim, +, °) — the point is to
 # tell chords apart from words in brackets, not to validate harmony.
 _ROOT = r"[A-G][#b♯♭]?"
-_QUALITY = r"(?:maj|Maj|min|dim|aug|sus|add|m|M|\+|°|ø|-)?"
-_EXT = r"(?:\d{1,2})?(?:(?:sus|add|maj|Maj|b|#|♭|♯|\+|-|no)\d{1,2})*"
+_QUALITY = r"(?:maj|Maj|min|dim|aug|sus|add|m|M|\+|°|ø|Δ|-)?"
+_EXT = r"(?:\d{1,2})?(?:(?:sus|add|maj|Maj|b|#|♭|♯|\+|-|no)\d{1,2}|sus)*"
 CHORD_NAME = rf"{_ROOT}{_QUALITY}{_EXT}(?:/{_ROOT})?"
 # One chord, or a strum pattern of chords in one bracket as approved tabs write
 # it: (C↓), (Ab↓↓↓↓), (Dm↓↓C↓).

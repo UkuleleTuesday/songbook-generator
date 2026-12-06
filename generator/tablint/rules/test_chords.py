@@ -6,6 +6,7 @@ from ..testing import tab
 from . import lint
 from .chords import (
     chord_glued_to_word_end,
+    chord_spelling,
     chord_style,
     major_seventh_spelling,
     malformed_chord,
@@ -150,6 +151,8 @@ def test_no_slash_chords_correct():
         ("**(Bbmaj7)**", "BbMaj7", "Bbmaj7"),
         ("**(F#maj9)**", "F#Maj9", "F#maj9"),
         ("**(Dmaj7↓↓)**", "DMaj7", "Dmaj7"),
+        ("**(CΔ7)**", "CMaj7", "CΔ7"),
+        ("**(CΔ)**", "CMaj7", "CΔ"),
     ],
 )
 def test_major_seventh_spelling_incorrect(line, fixed, written):
@@ -161,3 +164,46 @@ def test_major_seventh_spelling_incorrect(line, fixed, written):
 def test_major_seventh_spelling_correct():
     t = tab("**(CMaj7)** **(BbMaj7)** **(Am7)** **(CMaj7no3)** **(Dm)** **(G7)**")
     assert major_seventh_spelling(t) == []
+
+
+@pytest.mark.parametrize(
+    "written, fixed",
+    [
+        ("B♭", "Bb"),
+        ("F♯m", "F#m"),
+        ("Cmin", "Cm"),
+        ("Amin7", "Am7"),
+        ("C-7", "Cm7"),
+        ("B°", "Bdim"),
+        ("C°7", "Cdim7"),
+        ("Bø", "Bm7b5"),
+        ("Bø7", "Bm7b5"),
+        ("C+", "Caug"),
+        ("Csus", "Csus4"),
+        ("G7sus", "G7sus4"),
+        ("Cadd2", "Cadd9"),
+        ("CM", "C"),
+        ("Fmaj", "F"),
+        ("Cb", "B"),
+        ("E#m", "Fm"),
+        ("B♭maj7", "BbMaj7"),  # T020's part is in the suggestion too
+    ],
+)
+def test_chord_spelling_incorrect(written, fixed):
+    findings = chord_spelling(tab(f"**({written})**"))
+    assert [f.message.split(":")[0] for f in findings] == [
+        f"write ({fixed}), not ({written})"
+    ]
+
+
+def test_chord_spelling_correct():
+    t = tab(
+        "**(Bb)** **(F#m)** **(Am7)** **(Bdim)** **(Cdim7)** **(Bm7b5)** "
+        "**(Caug)** **(Csus4)** **(Dsus2)** **(G7sus4)** **(Cadd9)** **(Eadd11)** "
+        "**(C)** **(CMaj7)** **(A7no5)** **(N/C)** **(X)** **(C↓)**"
+    )
+    assert chord_spelling(t) == []
+
+
+def test_chord_spelling_leaves_major_sevenths_to_their_own_rule():
+    assert chord_spelling(tab("**(Cmaj7)** **(AM7)**")) == []
