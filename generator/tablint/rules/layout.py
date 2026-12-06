@@ -21,7 +21,6 @@ TEMPLATE_MARGINS = {
 TITLE_SIZE = 14.0
 LEGEND_SIZE = 12.0
 BODY_SIZES = {10.0, 11.0, 12.0}
-PUNCT_NOT_UNDERLINED = set(",.;:!?")
 
 
 @rule("T007", "no-tables", guide_rule="No tables or repeat markers")
@@ -71,28 +70,19 @@ def fixed_sizes(tab: Tab):
 
 @rule("T009", "underline", guide_rule=None)
 def underline(tab: Tab):
-    """Underline marks a part's lyrics: never chords or punctuation.
+    """Underline marks a part's lyrics, never its chords.
 
-    Not in the guide yet, but reviewers' most common mechanical comment is
-    "remove underline" on a chord or a comma.
+    Not in the guide yet, but reviewers often ask to remove underline from a
+    chord. Underlined punctuation inside a part's lyrics is fine.
     """
     if tab.source != "docs":
         return
     for line in tab.body_lines:
         text, styles = line.text, line.style_at()
-        in_chord = [False] * len(text)
         for start, end, body in chord_spans(text):
-            in_chord[start:end] = [True] * (end - start)
             if any(styles[i].underline for i in range(start, end)):
                 yield (
                     line.number,
                     quote(text, start, end),
                     f"chord ({body}) is underlined: only lyrics are",
-                )
-        for i, ch in enumerate(text):
-            if ch in PUNCT_NOT_UNDERLINED and styles[i].underline and not in_chord[i]:
-                yield (
-                    line.number,
-                    quote(text, i, i + 1),
-                    f"'{ch}' is underlined: only lyrics are",
                 )
