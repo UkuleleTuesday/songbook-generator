@@ -41,7 +41,6 @@ sections:
           - "9 to 5 - Dolly Parton"
           - "Accidentally in Love - Counting Crows"
           - "All I Want For Christmas Is You - Mariah Carey" # Christmas 2026
-          - "All These Things That I've Done - The Killers"
           - "All The Small Things - Blink-182"
           - "All The Things She Said - t.A.T.u."
           - "Angels - Robbie Williams"
@@ -97,9 +96,7 @@ sections:
           - "Island In The Sun - Weezer"
           - "I Will Survive - Gloria Gaynor"
           - "Jolene - Dolly Parton"
-          - "Jump in the Line - Harry Belafonte"
           - "Just A Girl - No Doubt"
-          - "Just Can't Get Enough - Depeche Mode"
           - "Karma Chameleon - Culture Club"
           - "Kids - MGMT"
           - "Kids in America - Kim Wilde"
@@ -115,11 +112,10 @@ sections:
           - "Mambo No. 5 (a Little bit of...) - Lou Bega" # Promoted from the Oktoberfest 2026 special (6 Oct)
           - "Mamma Mia - ABBA"
           - "Man! I Feel Like A Woman! - Shania Twain"
-          - "Murder On The Dancefloor - Sophie Ellis-Bextor"
+          - "Merry Xmas Everybody - Slade" # Christmas 2026
           - "Nancy Boy - Placebo"
           - "Nightcall - Kavinsky"
           - "Not Fair - Lily Allen"
-          - "Nothing Compares 2 U - Sinéad O'Connor"
           - "One - U2"
           - "One Way or Another - Blondie"
           - "Paint it, Black - The Rolling Stones"
@@ -129,6 +125,7 @@ sections:
           - "Psycho Killer - Talking Heads"
           - "Red Wine Supernova - Chappell Roan"
           - "Respect - Aretha Franklin"
+          - "Santa Baby - Ariana Grande, Liz Gillies" # Christmas 2026
           - "Sarà Perché Ti Amo - Ricchi E Poveri"
           - "Set Fire to the Rain - Adele"
           - "Shake It Off - Taylor Swift"
@@ -145,12 +142,12 @@ sections:
           - "TEXAS HOLD'EM - Beyoncé"
           - "The Best (Edit) - Tina Turner"
           - "The Lion Sleeps Tonight - The Tokens"
+          - "The Season's Upon Us - Dropkick Murphys" # Christmas 2026
           - "Torn - Natalie Imbruglia"
           - "Toxic - Britney Spears"
           - "Tree Hugger - Kimya Dawson & Antsy Pants"
           - "Valerie (feat. Amy Winehouse) (Version Revisited) - Mark Ronson"
           - "vampire - Olivia Rodrigo"
-          - "Venus - Bananarama"
           - "Wake Up - Arcade Fire"
           - "Walking On Sunshine - Katrina & The Waves"
           - "What's Up? - 4 Non Blondes"
