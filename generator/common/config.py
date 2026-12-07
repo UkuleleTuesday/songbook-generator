@@ -131,6 +131,10 @@ class CoverSection(BaseModel):
     """Configuration for the cover section of a songbook edition."""
 
     file_id: Optional[str] = None
+    # Arrow format string for the cover's {{DATE}} and {{NEXT_TUESDAY}}
+    # placeholders, e.g. "MMMM YYYY" for "December 2026". Defaults to
+    # "Do MMMM YYYY" ("7th December 2026").
+    date_format: Optional[str] = None
 
 
 class PrefaceSection(BaseModel):

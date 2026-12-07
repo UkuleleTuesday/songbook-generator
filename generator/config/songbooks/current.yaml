@@ -14,6 +14,8 @@ sections:
     # Christmas 2026 (Christmas_cover_generic). Normal cover:
     # "1rxn4Kl6fe-SUFqfYieb5FrxkVwHLLVPbwOXtWRGc740"
     file_id: "1M2jVT2dD16jgyBzhxA14Nbs-QN8kKq-pmtXQHGOYSgM"
+    # Christmas 2026: show the month only. Remove with the Christmas cover.
+    date_format: "MMMM YYYY"
   preface:
     file_ids:
       - "1ZxYst-xswtkO6ZSU7tiPKKDoYwvBRWo-ag2tyu6fO2w"

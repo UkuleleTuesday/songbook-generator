@@ -340,6 +340,10 @@ reverted afterwards:
 - `{{DATE}}` — the date the songbook is generated.
 - `{{NEXT_TUESDAY}}` — the date of the upcoming Tuesday, or the current day when generated on a Tuesday. This lets a songbook be published ahead of the session while still showing the correct session date.
 
+Both are formatted like `7th December 2026` by default. An edition can set
+`sections.cover.date_format` to any [Arrow format string](https://arrow.readthedocs.io/en/latest/guide.html#supported-tokens),
+e.g. `"MMMM YYYY"` for `December 2026`.
+
 #### Cloud Functions Environment
 
 The Cloud Functions require these environment variables:
