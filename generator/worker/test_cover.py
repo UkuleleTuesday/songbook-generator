@@ -229,6 +229,35 @@ def test_generate_cover_templates_date_and_next_tuesday(
     }
 
 
+@patch("generator.common.gdrive.GoogleDriveClient.download_file")
+@patch("generator.worker.cover.CoverGenerator._apply_template_replacements")
+@patch("generator.worker.cover.arrow.now")
+def test_generate_cover_uses_custom_date_format(
+    mock_now, mock_apply_replacements, mock_download_file
+):
+    """A date_format applies to both date placeholders."""
+    mock_now.return_value = arrow.get("2026-12-07")
+    mock_apply_replacements.return_value = {"{{DATE}}": 1}
+    mock_download_file.return_value = b"fake-pdf-content"
+
+    generator = cover.CoverGenerator(
+        Mock(spec=cover.GoogleDriveClient),
+        Mock(),
+        config.Cover(file_id="cover123"),
+        enable_templating=True,
+    )
+    with patch("fitz.open"):
+        generator.generate_cover("cover123", date_format="MMMM YYYY")
+
+    forward_map = mock_apply_replacements.call_args_list[0].args[1]
+    assert forward_map == {
+        "{{DATE}}": "December 2026",
+        "{{NEXT_TUESDAY}}": "December 2026",
+    }
+    revert_map = mock_apply_replacements.call_args_list[1].args[1]
+    assert revert_map == {"December 2026": "{{DATE}}"}
+
+
 def test_apply_template_replacements_returns_counts():
     """Returns per-placeholder occurrence counts from the batchUpdate replies."""
     response_body = json.dumps(

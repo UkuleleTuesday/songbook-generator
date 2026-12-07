@@ -770,6 +770,11 @@ def generate_songbook_from_edition(
             destination_path=destination_path,
             limit=limit,
             cover_file_id=edition.cover_file_id,
+            cover_date_format=(
+                edition.sections.cover.date_format
+                if edition.sections.cover is not None
+                else None
+            ),
             client_filter=client_filter,
             preface_file_ids=(
                 edition.sections.preface.file_ids
@@ -806,6 +811,7 @@ def generate_songbook(
     edition_toc_config: Optional[config.Toc] = None,
     edition_include_difficulty_wheels: bool = True,
     files: Optional[List[File]] = None,
+    cover_date_format: Optional[str] = None,
 ):
     with tracer.start_as_current_span("generate_songbook") as span:
         span.set_attribute("source_folders_count", len(source_folders))
@@ -957,7 +963,9 @@ def generate_songbook(
                             docs_write_service,
                             cover_config=config.get_settings().cover,
                         )
-                        cover_pdf = cover_generator.generate_cover(cover_file_id)
+                        cover_pdf = cover_generator.generate_cover(
+                            cover_file_id, date_format=cover_date_format
+                        )
                         cover_span.set_attribute(
                             "cover_generated", cover_pdf is not None
                         )

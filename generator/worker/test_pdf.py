@@ -92,6 +92,33 @@ def test_generate_songbook_from_edition_simple(mock_generate_songbook, mocker):
     assert call_args["subject"] == "A test edition"
 
 
+def test_generate_songbook_from_edition_passes_cover_date_format(
+    mock_generate_songbook, mocker
+):
+    """The edition's cover date_format reaches generate_songbook."""
+    edition = Edition.model_validate(
+        {
+            "id": "test-edition",
+            "title": "Test Edition",
+            "description": "A test edition",
+            "sections": {"cover": {"file_id": "cover123", "date_format": "MMMM YYYY"}},
+        }
+    )
+
+    generate_songbook_from_edition(
+        drive=mocker.Mock(),
+        cache=mocker.Mock(),
+        source_folders=["folder1"],
+        destination_path="out.pdf",
+        edition=edition,
+        limit=None,
+    )
+
+    call_args = mock_generate_songbook.call_args[1]
+    assert call_args["cover_file_id"] == "cover123"
+    assert call_args["cover_date_format"] == "MMMM YYYY"
+
+
 def test_generate_songbook_from_edition_composite_filter(
     mock_generate_songbook, mocker
 ):

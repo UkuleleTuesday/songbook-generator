@@ -8,6 +8,8 @@ from ..common.gdrive import GoogleDriveClient
 from .exceptions import CoverGenerationException
 from .gcp import get_credentials
 
+DEFAULT_DATE_FORMAT = "Do MMMM YYYY"
+
 
 def _next_tuesday(when):
     """Date of the upcoming Tuesday, or `when` itself if it is already a Tuesday.
@@ -83,7 +85,7 @@ class CoverGenerator:
         click.echo(f"Replaced {sum(counts.values())} occurrences in the copy.")
         return counts
 
-    def generate_cover(self, cover_file_id=None):
+    def generate_cover(self, cover_file_id=None, date_format=None):
         if not cover_file_id:
             cover_file_id = self.config.file_id
             if not cover_file_id:
@@ -92,9 +94,10 @@ class CoverGenerator:
 
         if self.enable_templating:
             today = arrow.now()
+            date_format = date_format or DEFAULT_DATE_FORMAT
             replacement_map = {
-                "{{DATE}}": today.format("Do MMMM YYYY"),
-                "{{NEXT_TUESDAY}}": _next_tuesday(today).format("Do MMMM YYYY"),
+                "{{DATE}}": today.format(date_format),
+                "{{NEXT_TUESDAY}}": _next_tuesday(today).format(date_format),
             }
             counts = self._apply_template_replacements(cover_file_id, replacement_map)
 
