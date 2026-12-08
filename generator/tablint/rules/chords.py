@@ -20,7 +20,7 @@ from ..text import (
 from .base import rule
 
 
-@rule("T001", "chord-style", guide_rule="Chord style")
+@rule("T001", "chord-style", "Chord style", guide_rule="Chord style")
 def chord_style(tab: Tab):
     """Chords are bold, in round brackets."""
     for line in tab.body_lines:
@@ -41,7 +41,12 @@ def chord_style(tab: Tab):
                 )
 
 
-@rule("T010", "special-chord-notation", guide_rule="Special chord notation")
+@rule(
+    "T010",
+    "special-chord-notation",
+    "Special chord notation",
+    guide_rule="Special chord notation",
+)
 def special_chord_notation(tab: Tab):
     """(C↓) for a single strum, (X) for a muted chuck, (N/C) for no chord."""
     for line in tab.body_lines:
@@ -58,6 +63,7 @@ def special_chord_notation(tab: Tab):
 @rule(
     "T002",
     "chord-glued-to-word-end",
+    "Glued chord",
     guide_rule="No glued chords",
     severity="warning",
 )
@@ -96,7 +102,7 @@ def chord_glued_to_word_end(tab: Tab):
             i = j + 1
 
 
-@rule("T018", "malformed-chord", guide_rule="Chord style")
+@rule("T018", "malformed-chord", "Malformed chord", guide_rule="Chord style")
 def malformed_chord(tab: Tab):
     """A chord is spelled like one: ``(Am)``, not ``(am)``, ``(Hm)`` or ``( C )``.
 
@@ -115,7 +121,7 @@ def malformed_chord(tab: Tab):
                 )
 
 
-@rule("T019", "no-slash-chords")
+@rule("T019", "no-slash-chords", "Slash chord")
 def no_slash_chords(tab: Tab):
     """No slash chords: ``(D)``, not ``(D/F#)``.
 
@@ -143,7 +149,7 @@ def _maj7(name: str) -> str:
     return _OTHER_MAJOR_RE.sub("Maj", name).replace("Δ", "Maj7")
 
 
-@rule("T020", "major-seventh-spelling")
+@rule("T020", "major-seventh-spelling", "Major seventh spelling")
 def major_seventh_spelling(tab: Tab):
     """Major sevenths are written Maj7: ``(CMaj7)``, not ``(Cmaj7)``, ``(CM7)`` or ``(CΔ)``.
 
@@ -211,7 +217,7 @@ def conventional_spelling(name: str) -> tuple[str, list[str]]:
     return root + rest + slash + bass, reasons
 
 
-@rule("T021", "chord-spelling")
+@rule("T021", "chord-spelling", "Chord spelling")
 def chord_spelling(tab: Tab):
     """Chord names follow the tabs' conventions: ``(Bbm7)``, ``(Bdim)``, ``(Csus4)``.
 
@@ -233,7 +239,7 @@ def chord_spelling(tab: Tab):
                     )
 
 
-@rule("T022", "muted-strum-run", severity="warning")
+@rule("T022", "muted-strum-run", "Muted strum run", severity="warning")
 def muted_strum_run(tab: Tab):
     """A run of muted strums is one (X) per chuck: ``(X)(X)(X)``, not ``(X↓↓↓)``.
 

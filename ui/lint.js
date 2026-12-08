@@ -15,7 +15,7 @@
   const DOC_ID_RE = /^[-\w]{25,}$/;
 
   const $ = (id) => document.getElementById(id);
-  let rules = {};            // code -> {code, name, guide_rule, summary}
+  let rules = {};            // code -> {code, name, title, guide_rule, summary}
   let rulesLoaded = null;
   // One run per scope, so switching between "One tab" and "Whole songbook"
   // shows each its own report, and Run again re-runs what's on screen.
@@ -382,7 +382,7 @@
     const rule = rules[code];
     const warning = severity === 'warning' ? 'Warning: worth a look, not a blocker.\n' : '';
     if (!rule) return warning + code;
-    return `${warning}${rule.summary}${rule.guide_rule ? `\nGuide rule: ${rule.guide_rule}` : ''}`;
+    return `${warning}${rule.summary}\n${rule.guide_rule ? `Guide rule: ${rule.guide_rule}` : 'Not in the guide yet'}`;
   }
 
   // A rule's code as a badge: indigo for errors, amber for warnings.
@@ -409,7 +409,7 @@
         onclick: () => { r.filter = r.filter === code ? null : code; renderReport(); },
       },
       codeChip(code, severity),
-      el('span', { class: 'lint-rule-name', text: (rules[code] && rules[code].guide_rule) || rule }),
+      el('span', { class: 'lint-rule-name', text: (rules[code] && (rules[code].title || rules[code].guide_rule)) || rule }),
       el('span', { class: 'lint-rule-bar' }, el('span', { style: `width:${Math.max(4, (count / max) * 100)}%` })),
       el('span', { class: 'lint-rule-count', text: count }))));
   }

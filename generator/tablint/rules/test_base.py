@@ -41,7 +41,7 @@ def test_unknown_rules_are_refused():
 
 def test_severity_is_error_or_warning():
     with pytest.raises(ValueError, match="severity"):
-        rule("T999", "nope", severity="fatal")
+        rule("T999", "nope", "Nope", severity="fatal")
 
 
 def test_findings_carry_their_rule_severity():
@@ -54,3 +54,8 @@ def test_common_style_slips_are_warnings():
     # Glued chords and described tempo changes are common and worth a look,
     # but don't block a tab.
     assert severity["T002"] == severity["T014"] == severity["T022"] == "warning"
+
+
+def test_every_rule_has_its_own_title():
+    titles = [r.title for r in RULES]
+    assert all(titles) and len(set(titles)) == len(titles)

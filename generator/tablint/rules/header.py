@@ -21,7 +21,7 @@ def _typographic(s: str) -> str:
     return s.translate(str.maketrans("‘’“”", "''\"\""))
 
 
-@rule("T006", "title", guide_rule="Title format")
+@rule("T006", "title", "Title format", guide_rule="Title format")
 def title(tab: Tab):
     """The first line is ``Title - Artist`` and matches the filename."""
     line = tab.title_line
@@ -41,7 +41,12 @@ def title(tab: Tab):
             )
 
 
-@rule("T005", "tempo-and-count", guide_rule="Tempo and count in the legend")
+@rule(
+    "T005",
+    "tempo-and-count",
+    "Tempo and count",
+    guide_rule="Tempo and count in the legend",
+)
 def tempo_and_count(tab: Tab):
     """The legend shows the bpm and the time signature, both in bold."""
     legend = tab.legend_line
@@ -63,7 +68,7 @@ def tempo_and_count(tab: Tab):
         yield legend.number, sig.group(0), "time signature should be bold"
 
 
-@rule("T015", "legend-order", guide_rule="Legend order")
+@rule("T015", "legend-order", "Legend order", guide_rule="Legend order")
 def legend_order(tab: Tab):
     """Legend items run: indications, decorations, bpm, time signature, strumming."""
     legend = tab.legend_line
@@ -79,7 +84,7 @@ def legend_order(tab: Tab):
         )
 
 
-@rule("T016", "name-the-parts", guide_rule="Name the parts")
+@rule("T016", "name-the-parts", "Name the parts", guide_rule="Name the parts")
 def name_the_parts(tab: Tab):
     """Vocal parts are named after people, never by gender."""
     legend = tab.legend_line

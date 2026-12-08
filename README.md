@@ -260,14 +260,16 @@ Exit codes: 0 clean (or warnings only), 1 errors found, 2 tab not found or
 ambiguous. Most rules are errors; a few are warnings (worth a look, not a
 blocker), marked `warning:` in the output.
 
-Each rule has a stable code (`T001`…) and a name, and enforces one rule of the
-tabbing guide. Pick rules with `--select` / `--ignore` (codes or names,
-comma-separated). Rules live in `generator/tablint/rules/`, one module per
-guide section; each is a plain function registered with `@rule(code, name,
-guide_rule=...)`. To list them:
+Each rule has a stable code (`T001`…), a name for the command line
+(`chord-style`) and a title for reports ("Chord style"). Most enforce a rule of
+the tabbing guide, named by `guide_rule`; a few aren't in the guide yet. Pick
+rules with `--select` / `--ignore` (codes or names, comma-separated). Rules
+live in `generator/tablint/rules/`, one module per guide section; each is a
+plain function registered with `@rule(code, name, title, guide_rule=...)`. To
+list them:
 
 ```bash
-uv run python -c "from generator.tablint.rules import RULES; [print(r.code, r.name, '-', r.summary) for r in RULES]"
+uv run python -c "from generator.tablint.rules import RULES; [print(r.code, r.name, '-', r.title) for r in RULES]"
 ```
 
 ### Song metadata snapshot (`tabdb.csv`)
